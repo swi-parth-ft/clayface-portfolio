@@ -1,0 +1,222 @@
+{
+  "remi": {
+    "name": "Rémi",
+    "eyewearLabel": "Black round glasses",
+    "poster": "remi.webp",
+    "signatureAction": "person_waving",
+    "actions": {
+      "person_waving": {
+        "name": "Wave",
+        "src": "remi-motion.webp",
+        "durationMs": 3400
+      },
+      "winking_face": {
+        "name": "Wink",
+        "src": "remi-winking_face.webp",
+        "durationMs": 3400
+      }
+    },
+    "variants": {
+      "eyewear": {
+        "name": "Rémi",
+        "eyewearLabel": "No glasses",
+        "poster": "remi-eyewear.webp",
+        "signatureAction": "person_waving",
+        "actions": {
+          "person_waving": {
+            "name": "Wave",
+            "src": "remi-eyewear-motion.webp",
+            "durationMs": 3400
+          },
+          "winking_face": {
+            "name": "Wink",
+            "src": "remi-eyewear-winking_face.webp",
+            "durationMs": 3400
+          }
+        }
+      }
+    }
+  },
+  "jules": {
+    "name": "Jules",
+    "eyewearLabel": "No glasses",
+    "poster": "jules.webp",
+    "signatureAction": "thinking_face",
+    "actions": {
+      "thinking_face": {
+        "name": "Thinking",
+        "src": "jules-motion.webp",
+        "durationMs": 3400
+      },
+      "winking_face": {
+        "name": "Wink",
+        "src": "jules-winking_face.webp",
+        "durationMs": 3400
+      },
+      "person_waving": {
+        "name": "Wave",
+        "src": "jules-person_waving.webp",
+        "durationMs": 3400
+      }
+    },
+    "variants": {
+      "eyewear": {
+        "name": "Jules",
+        "eyewearLabel": "Gold aviators",
+        "poster": "jules-eyewear.webp",
+        "signatureAction": "thinking_face",
+        "actions": {
+          "thinking_face": {
+            "name": "Thinking",
+            "src": "jules-eyewear-motion.webp",
+            "durationMs": 3400
+          },
+          "winking_face": {
+            "name": "Wink",
+            "src": "jules-eyewear-winking_face.webp",
+            "durationMs": 3400
+          },
+          "person_waving": {
+            "name": "Wave",
+            "src": "jules-eyewear-person_waving.webp",
+            "durationMs": 3400
+          }
+        }
+      }
+    }
+  },
+  "noor": {
+    "name": "Noor",
+    "eyewearLabel": "No glasses",
+    "poster": "noor.webp",
+    "signatureAction": "smiling_face_with_open_mouth_and_smiling_eyes",
+    "actions": {
+      "smiling_face_with_open_mouth_and_smiling_eyes": {
+        "name": "Smile",
+        "src": "noor-motion.webp",
+        "durationMs": 3400
+      },
+      "winking_face": {
+        "name": "Wink",
+        "src": "noor-winking_face.webp",
+        "durationMs": 3400
+      },
+      "person_waving": {
+        "name": "Wave",
+        "src": "noor-person_waving.webp",
+        "durationMs": 3400
+      }
+    },
+    "variants": {
+      "eyewear": {
+        "name": "Noor",
+        "eyewearLabel": "Brown cat-eye glasses",
+        "poster": "noor-eyewear.webp",
+        "signatureAction": "smiling_face_with_open_mouth_and_smiling_eyes",
+        "actions": {
+          "smiling_face_with_open_mouth_and_smiling_eyes": {
+            "name": "Smile",
+            "src": "noor-eyewear-motion.webp",
+            "durationMs": 3400
+          },
+          "winking_face": {
+            "name": "Wink",
+            "src": "noor-eyewear-winking_face.webp",
+            "durationMs": 3400
+          },
+          "person_waving": {
+            "name": "Wave",
+            "src": "noor-eyewear-person_waving.webp",
+            "durationMs": 3400
+          }
+        }
+      }
+    }
+  },
+  "ines": {
+    "name": "Inés",
+    "eyewearLabel": "No glasses",
+    "poster": "ines.webp",
+    "signatureAction": "winking_face",
+    "actions": {
+      "winking_face": {
+        "name": "Wink",
+        "src": "ines-motion.webp",
+        "durationMs": 3400
+      },
+      "person_waving": {
+        "name": "Wave",
+        "src": "ines-person_waving.webp",
+        "durationMs": 3400
+      }
+    },
+    "variants": {
+      "eyewear": {
+        "name": "Inés",
+        "eyewearLabel": "Gold round wire frames",
+        "poster": "ines-eyewear.webp",
+        "signatureAction": "winking_face",
+        "actions": {
+          "winking_face": {
+            "name": "Wink",
+            "src": "ines-eyewear-motion.webp",
+            "durationMs": 3400
+          },
+          "person_waving": {
+            "name": "Wave",
+            "src": "ines-eyewear-person_waving.webp",
+            "durationMs": 3400
+          }
+        }
+      }
+    }
+  },
+  "theo": {
+    "name": "Theo",
+    "eyewearLabel": "No glasses",
+    "poster": "theo.webp",
+    "signatureAction": "victory_hand",
+    "actions": {
+      "victory_hand": {
+        "name": "Peace sign",
+        "src": "theo-motion.webp",
+        "durationMs": 3400
+      },
+      "winking_face": {
+        "name": "Wink",
+        "src": "theo-winking_face.webp",
+        "durationMs": 3400
+      },
+      "person_waving": {
+        "name": "Wave",
+        "src": "theo-person_waving.webp",
+        "durationMs": 3400
+      }
+    },
+    "variants": {
+      "eyewear": {
+        "name": "Theo",
+        "eyewearLabel": "Clear square frames",
+        "poster": "theo-eyewear.webp",
+        "signatureAction": "victory_hand",
+        "actions": {
+          "victory_hand": {
+            "name": "Peace sign",
+            "src": "theo-eyewear-motion.webp",
+            "durationMs": 3400
+          },
+          "winking_face": {
+            "name": "Wink",
+            "src": "theo-eyewear-winking_face.webp",
+            "durationMs": 3400
+          },
+          "person_waving": {
+            "name": "Wave",
+            "src": "theo-eyewear-person_waving.webp",
+            "durationMs": 3400
+          }
+        }
+      }
+    }
+  }
+}

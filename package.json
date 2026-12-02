@@ -1,0 +1,7 @@
+{
+  "name": "softspot-clay-face",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 5187 --bind 127.0.0.1"
+  }
+}

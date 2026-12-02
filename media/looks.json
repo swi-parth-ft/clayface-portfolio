@@ -1,0 +1,118 @@
+{
+  "remi": {
+    "name": "Rémi",
+    "recipe": {
+      "skin": 4,
+      "shade": 0.12,
+      "values": {
+        "Head shape/Age": 7,
+        "Hairstyle/Style": 125,
+        "Hairstyle/Base color": 4,
+        "Headwear/Style": 3,
+        "Headwear/Main color": 9,
+        "Headwear/Main shade": -0.35,
+        "Eyewear/Style": 8,
+        "Eyewear/Frame color": 3,
+        "Eyebrows/Shape": 6,
+        "Nose/Shape": 4,
+        "Facial hair/Style": 38,
+        "Facial hair/Base color": 4,
+        "Mouth/Shape": 6,
+        "Earrings/Left style": 8
+      }
+    },
+    "action": "person_waving",
+    "label": "Wave"
+  },
+  "jules": {
+    "name": "Jules",
+    "recipe": {
+      "skin": 7,
+      "shade": -0.15,
+      "values": {
+        "Hairstyle/Style": 71,
+        "Hairstyle/Base color": 2,
+        "Hairstyle/Base shade": 0.42,
+        "Eyes/Shape": 6,
+        "Eyes/Primary iris": 4,
+        "Eyebrows/Shape": 18,
+        "Eyebrows/Color": 2,
+        "Eyebrows/Shade": -0.6,
+        "Head shape/Family": 6,
+        "Head shape/Age": 9,
+        "Nose/Shape": 6,
+        "Facial hair/Style": 50,
+        "Facial hair/Base color": 2,
+        "Mouth/Shape": 2,
+        "Earrings/Left style": 3
+      }
+    },
+    "action": "thinking_face",
+    "label": "Thinking"
+  },
+  "noor": {
+    "name": "Noor",
+    "recipe": {
+      "skin": 2,
+      "shade": 0.18,
+      "values": {
+        "Hairstyle/Style": 77,
+        "Hairstyle/Base color": 4,
+        "Hairstyle/Base shade": -0.49,
+        "Nose/Shape": 10,
+        "Mouth/Shape": 7,
+        "Earrings/Left style": 26,
+        "Earrings/Left finish": 3
+      }
+    },
+    "action": "smiling_face_with_open_mouth_and_smiling_eyes",
+    "label": "Smile"
+  },
+  "ines": {
+    "name": "Inés",
+    "recipe": {
+      "skin": 6,
+      "shade": 0.18,
+      "values": {
+        "Hairstyle/Style": 56,
+        "Hairstyle/Base color": 6,
+        "Hairstyle/Base shade": 0.35,
+        "Eyebrows/Shape": 9,
+        "Eyebrows/Color": 6,
+        "Head shape/Family": 4,
+        "Eyes/Shape": 11,
+        "Eyes/Primary iris": 7,
+        "Skin details/Freckles": 5,
+        "Skin details/Cheeks": 3,
+        "Skin details/Cheek shade": -0.62,
+        "Mouth/Shape": 4,
+        "Nose/Shape": 11,
+        "Earrings/Left style": 18,
+        "Earrings/Left finish": 3
+      }
+    },
+    "action": "winking_face",
+    "label": "Wink",
+    "restPortrait": "ines-rest.webp"
+  },
+  "theo": {
+    "name": "Theo",
+    "recipe": {
+      "skin": 5,
+      "shade": 0.17,
+      "values": {
+        "Hairstyle/Style": 104,
+        "Hairstyle/Base color": 3,
+        "Hairstyle/Base shade": 0.18,
+        "Mouth/Shape": 5,
+        "Nose/Shape": 5,
+        "Earrings/Left style": 4,
+        "Earrings/Left finish": 3,
+        "Head shape/Age": 7,
+        "Eyebrows/Shape": 4
+      }
+    },
+    "action": "victory_hand",
+    "label": "Peace sign"
+  }
+}

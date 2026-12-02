@@ -1,0 +1,58 @@
+/* The loading frame follows the device before the first WebGL render. */
+:root { --stage-bg: #fff; --stage-ink: #1d1d1f; }
+@media (prefers-color-scheme: dark) {
+  :root { --stage-bg: #080a0d; --stage-ink: #fff; }
+}
+:root[data-stage-theme="light"] { --stage-bg: #fff; --stage-ink: #1d1d1f; }
+:root[data-stage-theme="dark"] { --stage-bg: #080a0d; --stage-ink: #fff; }
+#page .studio-heading, #page .studio-inspector, #page .scene-top, #page .scene-bottom { display:none; }
+#page .studio-section, #page .studio-shell, #page .studio-layout, #page .studio-scene, #page .scene-frame { display:block; width:100%; max-width:none; height:100dvh; min-height:0; margin:0; padding:0; border:0; border-radius:0; background:var(--stage-bg); }
+#editor { box-sizing:border-box; width:min(96vw,85rem); max-width:none; height:min(94dvh,62rem); max-height:94dvh; margin:auto; padding:0; border:0; border-radius:1rem; background:white; overflow:auto; }
+#editor::backdrop { background:rgba(0,0,0,.2); }
+#editor .studio-section { height:100%; }
+#editor .studio-heading h2 { margin-right:auto; }
+#recipe-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .75rem; margin-bottom:.7rem; }
+#recipe-tools button { color:var(--link); font-size:.85rem; padding:.35rem 0; }
+#recipe-status { font-size:.8rem; }
+@media(max-width:700px) {
+  #editor { width:100%; height:100dvh; max-height:none; border-radius:0; }
+  #editor .studio-section { height:100%; }
+  #editor .studio-heading { flex-wrap:wrap; }
+}
+
+/* Keep retry accessible even before the first live frame. */
+#page .scene-top:has(#retry-studio:not([hidden])) { display:flex; position:absolute; top:1rem; left:1rem; }
+
+body { background:var(--stage-bg); }
+#page #studio-portrait { visibility:hidden; }
+#page .scene-name { color:var(--stage-ink); }
+
+#pull-switch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 48px;
+  height: 54px;
+  border-radius: 45%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+#pull-switch[data-pulling] { cursor: grabbing; }
+#pull-switch:focus-visible { outline: 2px solid #bf9253; outline-offset: 2px; }
+#editor #pull-switch { display: none; }
+
+.wall-sticker-links { position: absolute; inset: 0; pointer-events: none; }
+.wall-sticker-links a {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  height: 100px;
+  border-radius: 18%;
+  transform-origin: top left;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.wall-sticker-links a:focus-visible { outline: 3px solid #558aff; outline-offset: 3px; }
+#editor .wall-sticker-links { display: none; }

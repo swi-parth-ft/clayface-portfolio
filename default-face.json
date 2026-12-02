@@ -1,0 +1,17 @@
+{
+  "skin": 6,
+  "shade": 0.12,
+  "values": {
+    "Hairstyle/Style": 115,
+    "Headwear/Main color": 3,
+    "Headwear/Main shade": -0.35,
+    "Eyewear/Style": 2,
+    "Eyebrows/Shape": 6,
+    "Nose/Shape": 4,
+    "Facial hair/Style": 50,
+    "Mouth/Shape": 6,
+    "Head shape/Age": 7,
+    "Headwear/Second color": 2,
+    "Headwear/Style": 3
+  }
+}

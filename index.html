@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clayfaces</title><link rel="icon" href="data:,"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="stage-controls.css"><script type="module" src="./main.js"></script></head><body>
+<main id="page"><h1 class="visually-hidden">hello, I'm Parth</h1>
+    <p class="visually-hidden">iOS Developer</p>
+    <section class="studio-section" id="characters" aria-labelledby="studio-heading">
+      <div class="studio-shell">
+        <header class="studio-heading">
+          <h2 id="studio-heading">Character studio</h2>
+          <button class="button primary random-look" id="random-look" type="button" title="Generate a random combination">
+            <span class="refresh-icon" aria-hidden="true">↻</span> Randomize
+          </button>
+          <button id="close-editor" class="button" type="button">Done</button>
+        </header>
+        <div class="studio-layout" id="studio">
+          <div class="studio-scene" aria-label="Character preview">
+            <div class="scene-top">
+              <div class="scene-name"><h3 id="look-name"></h3>
+                <p id="studio-status" role="status" aria-live="polite"></p>
+                <button type="button" id="retry-studio" class="retry-studio" hidden>Try again</button>
+              </div>
+              <button id="reset-camera" class="scene-button" type="button" title="Reset rotation" aria-label="Reset rotation" hidden>↺</button>
+            </div>
+            <div class="scene-frame">
+              <div id="live-stage" aria-label="Interactive 3D head"></div>
+              <img id="studio-portrait" hidden alt="" width="640" height="640" loading="lazy">
+            </div>
+            <div class="scene-bottom">
+              <div class="gesture-control" aria-label="Expression playback">
+                <button id="play" type="button" aria-label="Play wave" title="Play expression"><span aria-hidden="true"></span></button>
+                <button type="button" id="gesture-trigger" class="gesture-select" aria-label="Choose expression, Wave" aria-haspopup="dialog" aria-controls="expression-picker" aria-expanded="false"><span id="gesture-name">Wave</span></button>
+                <select id="live-action" aria-label="Expression" hidden><option value="person_waving">Wave</option></select>
+                <div id="expression-picker" popover="manual" role="dialog" aria-label="Choose an expression" hidden>
+                  <label class="expression-filter">
+                    <span class="filter-icon" aria-hidden="true"></span>
+                    <input id="expression-search" type="search" role="combobox" aria-label="Find an expression" aria-autocomplete="list" aria-controls="expression-list" aria-expanded="false" placeholder="Search" autocomplete="off" spellcheck="false">
+                  </label>
+                  <div id="expression-list" role="listbox" aria-label="Expressions" tabindex="0"></div>
+                  <p id="expression-empty" role="status" hidden>No matching expressions</p>
+                </div>
+              </div>
+              <span class="drag-hint" id="rotate-hint" hidden>Drag to rotate</span>
+            </div>
+          </div>
+          <div class="studio-inspector">
+            <div class="inspector-top"><div id="recipe-tools">
+              <button type="button" id="save-default">Save as default</button>
+              <button type="button" id="export">Export JSON</button>
+              <button type="button" id="import">Import JSON</button>
+              <input type="file" hidden id="file" accept=".json,application/json">
+              <span id="recipe-status" role="status"></span>
+            </div>
+            <fieldset class="starter-looks">
+              <legend>Starting looks</legend>
+              <div class="look-strip">
+                <button type="button" data-pick="remi" aria-pressed="false"><span class="look-chip"><img src="media/studio/remi.webp" alt="" width="96" height="96" loading="lazy"></span><span>Rémi</span></button>
+                <button type="button" data-pick="ines" aria-pressed="false"><span class="look-chip"><img src="media/studio/ines.webp" alt="" width="96" height="96" loading="lazy"></span><span>Inés</span></button>
+                <button type="button" data-pick="noor" aria-pressed="false"><span class="look-chip"><img src="media/studio/noor.webp" alt="" width="96" height="96" loading="lazy"></span><span>Noor</span></button>
+                <button type="button" data-pick="jules" aria-pressed="false"><span class="look-chip"><img src="media/studio/jules.webp" alt="" width="96" height="96" loading="lazy"></span><span>Jules</span></button>
+                <button type="button" data-pick="theo" aria-pressed="false"><span class="look-chip"><img src="media/studio/theo.webp" alt="" width="96" height="96" loading="lazy"></span><span>Theo</span></button>
+              </div>
+            </fieldset></div>
+            <nav class="edit-groups" aria-label="Appearance categories">
+              <div id="group-tabs" role="tablist" aria-label="Appearance categories"></div>
+            </nav>
+            <div class="field-scroll" id="field-scroll">
+              <div id="field-panel" role="tabpanel" tabindex="0"></div>
+              <noscript><p>Enable JavaScript to customize this character in 3D.</p></noscript>
+            </div>
+          </div>
+        </div>
+      </div>
+      <dialog id="option-dialog" aria-labelledby="option-title">
+        <header><h3 id="option-title">Choose a style</h3><button id="close-options" type="button" aria-label="Close options">×</button></header>
+        <div id="all-options"></div>
+      </dialog>
+    </section>
+
+  <aside class="stage-controls" aria-label="Stage controls">
+    <button type="button" id="stage-controls-toggle" aria-expanded="false" aria-controls="stage-controls-panel" disabled>Stage controls</button>
+    <section id="stage-controls-panel" aria-labelledby="stage-controls-toggle" hidden>
+      <div id="stage-controls-fields">
+        <label class="stage-text-color" for="stage-textColor">Text color
+          <input type="color" id="stage-textColor" name="textColor">
+        </label>
+      </div>
+      <footer><button type="button" data-stage-action="reset">Reset all</button></footer>
+    </section>
+  </aside>
+</main><dialog id="editor" aria-labelledby="studio-heading"></dialog></body></html>
