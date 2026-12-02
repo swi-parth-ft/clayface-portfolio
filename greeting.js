@@ -25,7 +25,6 @@ export async function createGreeting() {
   const letters = new T.Mesh(geometry, material);
   letters.customDepthMaterial = depth;
   letters.name = "hello, I'm Parth";
-  letters.rotation.set(.24, -.19, .024);
   letters.castShadow = letters.receiveShadow = true;
   return {
     letters,

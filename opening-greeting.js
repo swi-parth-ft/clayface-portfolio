@@ -57,8 +57,8 @@ async function selectFilm(forceSeek = false) {
   matte.onload = () => {
     if (selected === key && !taken) video.style.maskImage = `url("${matte.src}")`;
   };
-  matte.src = new URL("./media/preview/title-" + key + ".png", import.meta.url).href;
-  const url = new URL("./media/preview/title-" + key + ".mp4?v=linear-1", import.meta.url);
+  matte.src = new URL("./media/preview/title-" + key + ".png?v=level-1", import.meta.url).href;
+  const url = new URL("./media/preview/title-" + key + ".mp4?v=level-1", import.meta.url);
   seekPending = resumeAt > 0;
   if (seekPending) {
     // A blob supports seeking even on development servers without byte ranges.
