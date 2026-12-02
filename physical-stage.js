@@ -1,6 +1,5 @@
 import * as T from "./runtime/Web/vendor/three.js";
 import { createStageSet } from "./stage-set.js";
-import { createStageVolume } from "./stage-volume.js";
 import { createStageMaterials } from "./stage-materials.js";
 
 // Capture broad studio reflectors once. Their highlights reveal the small links
@@ -58,24 +57,13 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   scene.add(anchor);
 
   const type = renderer.extensions.has("EXT_color_buffer_float") ? T.HalfFloatType : T.UnsignedByteType;
-  function surface(size) {
-    return new T.WebGLRenderTarget(size,size,{
-      type, colorSpace:T.LinearSRGBColorSpace,
-      depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType),
-    });
-  }
-  const target = surface(1);
   const reflectionSize = 64;
   const cube = new T.WebGLCubeRenderTarget(reflectionSize, {type, colorSpace:T.LinearSRGBColorSpace});
   const cubeCamera = new T.CubeCamera(.08, 35, cube);
   cubeCamera.coordinateSystem = renderer.coordinateSystem;
   cubeCamera.updateCoordinateSystem();
-  const probeSurface = surface(reflectionSize);
   const lighting = createStageMaterials(set.spotlight, cube.texture);
-  const fog = createStageVolume(renderer, camera, set.spotlight, {wallZ: entrance.wall.position.z});
-  const atmosphere = {...set.defaults};
-  fog.setSmokeSettings(atmosphere);
-  fog.setLighting(set.bounce, set.sky);
+  const lightSettings = {...set.defaults};
   letters.material.envMap = cube.texture;
   letters.material.envMapIntensity = 1.25;
   const pickTarget = new T.WebGLRenderTarget(1,1);
@@ -122,7 +110,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   }
 
   function getStageSettings() {
-    return {...atmosphere, headDistance: requestedHeadGap ?? headRestGap,
+    return {...lightSettings, headDistance: requestedHeadGap ?? headRestGap,
       textDistance: requestedTextGap ?? textRestGap, ...textColors, ...entrance.getStickerSettings()};
   }
 
@@ -131,17 +119,15 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   }
 
   function setStageSettings(values) {
-    let atmosphereChanged = false;
+    let settingsChanged = false;
     for (const [key, value] of Object.entries(values)) {
-      if (Object.hasOwn(atmosphere, key) && Number.isFinite(value)) {
-        atmosphere[key] = value;
-        atmosphereChanged = true;
+      if (Object.hasOwn(lightSettings, key) && Number.isFinite(value)) {
+        lightSettings[key] = value;
+        settingsChanged = true;
       }
     }
-    if (atmosphereChanged) {
-      set.applyLightSettings(atmosphere);
-      fog.setSmokeSettings(atmosphere);
-      fog.setLighting(set.bounce, set.sky);
+    if (settingsChanged) {
+      set.applyLightSettings(lightSettings);
     }
     if (Number.isFinite(values.headDistance)) requestedHeadGap = values.headDistance;
     if (Number.isFinite(values.textDistance)) requestedTextGap = values.textDistance;
@@ -167,28 +153,25 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     cordRig.updateMatrixWorld(true);
   }
 
-  // Capture radiance from the illuminated floor, aperture and smoke into an HDR
-  // cubemap at the lettering. Keep reflecting objects out of their own capture.
-  function captureFace(face, seconds) {
+  // Capture the illuminated stage directly into the lettering’s reflection map.
+  function captureFace(face) {
     letters.visible = anchor.visible = cordRig.visible = false;
     cubeCamera.position.copy(letters.position);
     cubeCamera.updateMatrixWorld(true);
     const view = cubeCamera.children[face];
-    renderer.setRenderTarget(probeSurface);
+    renderer.setRenderTarget(cube, face);
     renderer.render(scene, view);
-    fog.render(probeSurface.texture,probeSurface.depthTexture,seconds,set.floor.position.y,
-      {camera:view,target:cube,face,linearOutput:true});
     letters.visible = anchor.visible = cordRig.visible = true;
   }
   function updateProbe(seconds) {
-    // Reuse the shadow map of the complete stage for the volumetric capture.
+    // Reuse the shadow map of the complete stage for the reflection capture.
     renderer.shadowMap.autoUpdate = false;
     if (!Number.isFinite(lastProbe)) {
-      for (let face=0; face<6; face++) captureFace(face,seconds);
+      for (let face=0; face<6; face++) captureFace(face);
       cube.texture.needsPMREMUpdate = true;
       lastProbe = seconds;
     } else if (seconds-lastProbe >= 2 || nextFace > 0) {
-      captureFace(nextFace, seconds);
+      captureFace(nextFace);
       nextFace = (nextFace+1)%6;
       if (nextFace === 0) {
         cube.texture.needsPMREMUpdate = true;
@@ -318,8 +301,6 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       set.setFloorBelow(-halfStack);
       entrance.layout(set.floor.position.y, set.floor.material, camera, w, h);
       renderer.getDrawingBufferSize(size);
-      target.setSize(size.x,size.y);
-      fog.resize(size.x,size.y);
       return new T.Vector3(0,headY,anchor.position.z).project(camera).y*h/2;
     },
     projectNeutral(nativePoint) {
@@ -340,24 +321,16 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       renderer.shadowMap.enabled = true;
       lighting.update(orbit, camera, spotlightMode);
       lighting.update(entrance.hand, camera, spotlightMode);
-      if (!spotlightMode) {
-        // The white studio renders directly. Neither its camera nor its reflections use the smoke pass.
-        renderer.setRenderTarget(null);
-        renderer.render(scene, camera);
-        return;
+      if (spotlightMode) {
+        if (!Number.isFinite(lastProbe)) {
+          // Populate the shadow map with the entire head before excluding it from the probe.
+          renderer.setRenderTarget(null);
+          renderer.render(scene, camera);
+        }
+        updateProbe(seconds);
       }
-      renderer.setRenderTarget(target);
-      renderer.render(scene,camera);
-      const initialCapture = !Number.isFinite(lastProbe);
-      updateProbe(seconds);
-      if (initialCapture) {
-        // The very first visible frame also uses the freshly captured reflections.
-        renderer.shadowMap.autoUpdate = false;
-        renderer.setRenderTarget(target);
-        renderer.render(scene, camera);
-        renderer.shadowMap.autoUpdate = true;
-      }
-      fog.render(target.texture,target.depthTexture,seconds,set.floor.position.y);
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
     },
     editor(studioScene,studioCamera) {
       if (orbit.parent !== studioScene) studioScene.add(orbit);
@@ -367,7 +340,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     },
     hits(x,y) {
       // Retain the materials' alpha masks. Sample just the clicked pixel with
-      // the same perspective, excluding the lamp, floor, smoke and lettering.
+      // the same perspective, excluding the lamp, floor and lettering.
       pickCamera.copy(camera);
       pickCamera.setViewOffset(size.x,size.y,x,size.y-1-y,1,1);
       const background=scene.background;
@@ -388,7 +361,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       entrance.dispose();
       studioKey.shadow.dispose();
       cordRig.clear(); studioReflection.dispose();
-      set.dispose(); fog.dispose(); target.dispose(); cube.dispose(); probeSurface.dispose(); pickTarget.dispose();
+      set.dispose(); cube.dispose(); pickTarget.dispose();
       letters.geometry.dispose(); letters.material.dispose();
     },
   };

@@ -6,7 +6,6 @@ const defaults = {
   intensity: 120, angle: 16.5, penumbra: .57, distance: 20,
   red: 224, green: 241, blue: 255,
   shadow: .54, fill: .7,
-  smoke: .07, smokeX: 0, smokeY: 0, smokeZ: -.49, smokeSpeed: .75, smokeWidth: 1,
 };
 
 export function createStageSet(scene) {

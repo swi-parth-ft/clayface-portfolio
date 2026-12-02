@@ -34,14 +34,6 @@ const groups = [
     ["shadow", "Shadow strength", 0, 1, .01],
     ["fill", "Fill intensity", 0, 3, .01],
   ]],
-  ["Dark-mode smoke", [
-    ["smoke", "Smoke density", 0, 2, .01, "×"],
-    ["smokeX", "Smoke horizontal (X)", -4, 4, .01],
-    ["smokeY", "Smoke height (Y)", -.4, 2, .01],
-    ["smokeZ", "Smoke depth (Z)", -1, 4, .01],
-    ["smokeSpeed", "Drift speed", 0, 3, .01, "×"],
-    ["smokeWidth", "Smoke width", .35, 2, .01, "×"],
-  ]],
 ];
 
 export function readStageOverrides() {

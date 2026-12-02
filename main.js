@@ -96,7 +96,9 @@ function resetLook(id) {
   player?.resetCamera();
 }
 
-const storageKey = "softspot.clayfaces.site.default.v1";
+const tapToEdit = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const bundledFace = document.getElementById("default-face");
+const storageKey = "softspot.clayfaces.site.default." + bundledFace.dataset.revision;
 function cleanRecipe(value, fields, palette) {
   if (!value || !Object.hasOwn(value,"skin") || !Object.hasOwn(value,"shade") || !Object.hasOwn(value,"values")) throw Error("Invalid Clayfaces recipe");
   return validate(value,new Map(fields.map(f=>[f.id,f])),palette.skin.length);
@@ -109,13 +111,13 @@ function useRecipe(value) {
 }
 function loadConfig() {
   configRequest ??= Promise.all([
-    json("./media/looks.json"), json("./default-face.json"),
+    json("./media/looks.json"),
     json("./runtime/WebAssets/LumaControls.json"), json("./runtime/WebAssets/LumaPalette.json"),
-  ]).then(([catalog, bundled, fields, palette]) => {
+  ]).then(([catalog, fields, palette]) => {
     looks = catalog;
     options = createStudioOptions(fields, palette);
     buildTabs();
-    let initial = cleanRecipe(bundled,fields,palette);
+    let initial = cleanRecipe(JSON.parse(bundledFace.textContent),fields,palette);
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) initial = cleanRecipe(JSON.parse(saved),fields,palette);
@@ -137,7 +139,7 @@ async function ensurePlayer() {
     playerRequest = Promise.all([loadConfig(), import("./studio-player.js")]).then(async ([catalog, {createStudioPlayer}]) => {
       const starting = recipe;
       const stageSettings = readStageOverrides();
-      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog});
+      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog, tapToEdit});
       bindStageControls(value, stageSettings);
       player = value;
       liveTarget = starting;
@@ -453,7 +455,8 @@ let tap, blockedLink, frontLink;
 host.addEventListener("pointerdown", e => {
   blockedLink = frontLink = null;
   const link = e.target.closest(".wall-sticker-links a");
-  tap = link && e.isPrimary && e.button === 0 ? {id:e.pointerId, x:e.clientX, y:e.clientY, link} : null;
+  const canEdit = tapToEdit && !editorDialog.open && e.target.matches("canvas");
+  tap = (link || canEdit) && e.isPrimary && e.button === 0 ? {id:e.pointerId, x:e.clientX, y:e.clientY, link} : null;
 });
 host.addEventListener("pointermove", e => {
   if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) {
@@ -468,6 +471,8 @@ host.addEventListener("pointerup",e=>{
     if (link) {
       frontLink = player?.stickerLinkAt(e.clientX, e.clientY);
       if (frontLink !== link) blockedLink = link;
+    } else if (!tap.link && e.target.matches("canvas") && !editorDialog.open && player?.hitsHead(e.clientX, e.clientY)) {
+      openEditor();
     }
   }
   tap=null;
@@ -482,7 +487,8 @@ host.addEventListener("click", e => {
 });
 host.addEventListener("keydown", e => {
   if (e.target.closest(".wall-sticker-links a")) return;
-  if (e.key.toLowerCase() === "e" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+  if ((e.key.toLowerCase() === "e" || (tapToEdit && e.key === "Enter" && e.target.matches("canvas"))) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
     openEditor();
   }
 });
