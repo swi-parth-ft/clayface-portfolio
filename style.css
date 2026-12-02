@@ -66,3 +66,6 @@ body { background:var(--stage-bg); }
 }
 .studio-scene[data-live] .portrait-loading,
 .studio-scene:has(#retry-studio:not([hidden])) .portrait-loading { display: none; }
+
+#page #live-stage canvas, #page #live-stage canvas:active { cursor: default; }
+#page .studio-scene:has(#retry-studio:not([hidden])) .scene-top { z-index: 3; }

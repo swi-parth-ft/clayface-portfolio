@@ -179,6 +179,7 @@ async function showRecipe() {
     await liveUpdate;
     if (revision !== appearanceRevision) return;
     scene.setAttribute("data-live", "");
+    document.querySelector("#opening-scene")?.remove();
     $("#rotate-hint").hidden = false;
     $("#reset-camera").hidden = false;
     message();
@@ -451,23 +452,11 @@ editorDialog.addEventListener("close",() => {
 });
 if (new URLSearchParams(location.search).get("edit") === "1") openEditor();
 
-let lastRandomExpression;
-function playRandomExpression() {
-  if (!player?.actions.length) return;
-  const choices = player.actions.length > 1
-    ? player.actions.filter(action => action.id !== lastRandomExpression)
-    : player.actions;
-  const action = choices[Math.floor(Math.random() * choices.length)];
-  lastRandomExpression = action.id;
-  performances.value = action.id;
-  performances.dispatchEvent(new Event("change"));
-}
-
 let tap, blockedLink, frontLink;
 host.addEventListener("pointerdown", e => {
   blockedLink = frontLink = null;
-  tap = e.isPrimary && e.button === 0
-    ? {id:e.pointerId, x:e.clientX, y:e.clientY, link:e.target.closest(".wall-sticker-links a")} : null;
+  const link = e.target.closest(".wall-sticker-links a");
+  tap = link && e.isPrimary && e.button === 0 ? {id:e.pointerId, x:e.clientX, y:e.clientY, link} : null;
 });
 host.addEventListener("pointermove", e => {
   if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) {
@@ -483,7 +472,6 @@ host.addEventListener("pointerup",e=>{
       frontLink = player?.stickerLinkAt(e.clientX, e.clientY);
       if (frontLink !== link) blockedLink = link;
     }
-    if (!frontLink && player?.hitsHead(e.clientX,e.clientY)) playRandomExpression();
   }
   tap=null;
 });
@@ -497,10 +485,7 @@ host.addEventListener("click", e => {
 });
 host.addEventListener("keydown", e => {
   if (e.target.closest(".wall-sticker-links a")) return;
-  if (["Enter", " "].includes(e.key)) {
-    e.preventDefault();
-    if (!e.repeat) playRandomExpression();
-  } else if (e.key.toLowerCase() === "e" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+  if (e.key.toLowerCase() === "e" && !e.metaKey && !e.ctrlKey && !e.altKey) {
     openEditor();
   }
 });

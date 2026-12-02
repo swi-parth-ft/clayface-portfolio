@@ -69,10 +69,9 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     map.needsUpdate = true;
   }
   const canvas = renderer.domElement;
-  canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
+  canvas.style.cssText = "display:block;width:100%;height:100%";
   canvas.tabIndex = 0;
-  canvas.setAttribute("role", "button");
-  canvas.setAttribute("aria-label", "Tap the head for a random expression, drag the head to rotate. Press E to edit.");
+  canvas.setAttribute("role", "img");
   host.append(canvas);
 
   const scene = new T.Scene(), orbit = new T.Group(), head = new T.Group(), attachments = new T.Group();
@@ -263,6 +262,9 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   function layout() {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
     inEditor = !!host.closest("dialog");
+    canvas.style.cursor = inEditor ? "" : "default";
+    canvas.style.touchAction = inEditor ? "none" : "auto";
+    canvas.setAttribute("aria-label", inEditor ? "Clayface preview. Drag or use arrow keys to rotate." : "Parth’s Clayface portrait. Press E to edit.");
     if (inEditor && entranceStart !== null) finishEntrance();
     fit.makeScale(Math.min(1, h / w), Math.min(1, w / h), 1);
     if (!portrait) return;
@@ -374,9 +376,8 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     pitch = yaw = 0;
     render(lastFrame ?? neutral);
   }
-  host.onpointerdown = e => {
-    if (drag || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
-    if (e.target !== canvas && (!e.target.closest(".wall-sticker-links a") || stickerLinks.at(e.clientX, e.clientY))) return;
+  canvas.onpointerdown = e => {
+    if (!inEditor || drag || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
     if (!hitsHead(e.clientX, e.clientY)) return;
     drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
     canvas.setPointerCapture(e.pointerId);
@@ -393,12 +394,6 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
       return;
     }
     if (e.pointerId !== drag.id) return;
-    if (!inEditor && !entranceDone) {
-      // A drag takes over at the angle the user actually grabbed.
-      yaw += entrancePose.yaw;
-      pitch += entrancePose.pitch;
-      finishEntrance();
-    }
     yaw += (e.clientX - drag.x) * .01;
     pitch = Math.max(-.8, Math.min(.8, pitch + (e.clientY - drag.y) * .008));
     drag.x = e.clientX;
@@ -413,10 +408,10 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   canvas.addEventListener("pointerleave", restGaze);
   window.addEventListener("blur", restGaze);
   canvas.ondblclick = e => {
-    if (hitsHead(e.clientX, e.clientY)) resetCamera();
+    if (inEditor && hitsHead(e.clientX, e.clientY)) resetCamera();
   };
   canvas.onkeydown = e => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (!inEditor || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
     finishEntrance();
     yaw += e.key === "ArrowLeft" ? -.14 : .14;
@@ -444,7 +439,6 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     motion.removeEventListener("change", motionChanged);
     clearHead();
     pullSwitch.dispose();
-    host.onpointerdown = null;
     stickerLinks.dispose();
     stage.dispose();
     actors.dispose();
@@ -460,19 +454,18 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     dispose();
     throw error;
   }
-  // Transparent canvas pixels should not trigger a performance.
+  // Only begin an editor drag on an opaque part of the portrait.
   function hitsHead(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const x = Math.floor((clientX - rect.left) / rect.width * canvas.width);
     const y = canvas.height - 1 - Math.floor((clientY - rect.top) / rect.height * canvas.height);
     if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return false;
-    if (!inEditor) return stage.hits(x,y);
     renderer.render(scene, camera);
     const gl = renderer.getContext(), pixel = new Uint8Array(4);
     gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     return pixel[3] > 16;
   }
-  return {hitsHead, stickerLinkAt: stickerLinks.at, actions, fields, palette, setAppearance, play, resetCamera, renderNeutral, setActive, dispose,
+  return {stickerLinkAt: stickerLinks.at, actions, fields, palette, setAppearance, play, resetCamera, renderNeutral, setActive, dispose,
     getStageSettings: stage.getStageSettings, setStageSettings: editStage, resetStageSettings: () => editStage(),
     getAppearance: () => structuredClone(look)};
 }

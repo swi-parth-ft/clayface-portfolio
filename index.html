@@ -1,4 +1,33 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" href="./runtime/WebAssets/portrait.pack" as="fetch" crossorigin><link rel="modulepreload" href="./studio-player.js"><title>parth.ant</title><link rel="icon" href="data:,"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="stage-controls.css"><script type="module" src="./main.js"></script></head><body>
+<!doctype html>
+<html lang="en" data-boot><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>parth.ant</title><link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; }
+    html[data-boot] #page { visibility: hidden; }
+    #opening-scene { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    #opening-scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    html[data-custom-face] #opening-scene { display: none; }
+    @media (prefers-color-scheme:dark) { body { background: #080a0d; } }
+  </style>
+  <script>
+    try {
+      if (localStorage.getItem("softspot.clayfaces.site.default.v1")) document.documentElement.setAttribute("data-custom-face", "");
+    } catch {}
+  </script>
+</head><body>
+  <picture id="opening-scene">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 18/10)" srcset="./media/preview/dark-wide.webp">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 13/10)" srcset="./media/preview/dark-desktop.webp">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 86/100)" srcset="./media/preview/dark-square.webp">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 57/100)" srcset="./media/preview/dark-portrait.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="./media/preview/dark-phone.webp">
+    <source media="(min-aspect-ratio: 18/10)" srcset="./media/preview/light-wide.webp">
+    <source media="(min-aspect-ratio: 13/10)" srcset="./media/preview/light-desktop.webp">
+    <source media="(min-aspect-ratio: 86/100)" srcset="./media/preview/light-square.webp">
+    <source media="(min-aspect-ratio: 57/100)" srcset="./media/preview/light-portrait.webp">
+    <img src="./media/preview/light-phone.webp" fetchpriority="high" alt="Parth’s Clayface portrait">
+  </picture>
 <main id="page"><h1 class="visually-hidden">hello, I'm Parth</h1>
     <p class="visually-hidden">iOS Developer</p>
     <section class="studio-section" id="characters" aria-labelledby="studio-heading">
@@ -86,4 +115,28 @@
       <footer><button type="button" data-stage-action="reset">Reset all</button></footer>
     </section>
   </aside>
-</main><dialog id="editor" aria-labelledby="studio-heading"></dialog></body></html>
+</main><dialog id="editor" aria-labelledby="studio-heading"></dialog>
+<script type="module">
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-custom-face") && !document.hidden) {
+    const poster = document.querySelector("#opening-scene img");
+    await poster.decode().catch(() => {});
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+  // Give the portrait the first paint before starting the full scene download.
+  const styles = ["site.css", "studio.css", "style.css", "stage-controls.css"].map(href =>
+    new Promise(resolve => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      link.onload = link.onerror = resolve;
+      document.head.append(link);
+    }));
+  const pack = document.createElement("link");
+  Object.assign(pack, {rel: "preload", as: "fetch", href: "./runtime/WebAssets/portrait.pack", crossOrigin: "anonymous"});
+  document.head.append(pack);
+  await Promise.all(styles);
+  root.removeAttribute("data-boot");
+  await import("./main.js");
+</script>
+</body></html>
