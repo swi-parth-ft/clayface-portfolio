@@ -137,6 +137,39 @@ function depthForClay(mesh) {
   return depth;
 }
 
+// The kit deforms packed XYZ buffers every frame. Accumulate triangle areas
+// directly into those buffers to keep smooth, area-weighted lighting responsive.
+function updateNormals(geometry) {
+  const position = geometry.attributes.position;
+  if (!geometry.index || position.itemSize !== 3 || position.isInterleavedBufferAttribute) {
+    geometry.computeVertexNormals();
+    return;
+  }
+  const points = position.array, indices = geometry.index.array;
+  let normal = geometry.attributes.normal;
+  if (!normal) {
+    normal = new T.BufferAttribute(new Float32Array(points.length), 3);
+    geometry.setAttribute("normal", normal);
+  }
+  const values = normal.array;
+  values.fill(0);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
+    const abX = points[b] - points[a], abY = points[b + 1] - points[a + 1], abZ = points[b + 2] - points[a + 2];
+    const acX = points[c] - points[a], acY = points[c + 1] - points[a + 1], acZ = points[c + 2] - points[a + 2];
+    const x = abY * acZ - abZ * acY, y = abZ * acX - abX * acZ, z = abX * acY - abY * acX;
+    values[a] += x; values[a + 1] += y; values[a + 2] += z;
+    values[b] += x; values[b + 1] += y; values[b + 2] += z;
+    values[c] += x; values[c + 1] += y; values[c + 2] += z;
+  }
+  for (let i = 0; i < values.length; i += 3) {
+    const x = values[i], y = values[i + 1], z = values[i + 2];
+    const length = Math.sqrt(x * x + y * y + z * z) || 1;
+    values[i] = x / length; values[i + 1] = y / length; values[i + 2] = z / length;
+  }
+  normal.needsUpdate = true;
+}
+
 export function createStageMaterials(spotlight, reflectionTexture = null) {
   const uniforms = {
     stageLighting: { value: false },
@@ -170,13 +203,17 @@ export function createStageMaterials(spotlight, reflectionTexture = null) {
           // anatomical parts and actual 3D props cast geometry shadows.
           mesh.castShadow = !artwork;
           mesh.receiveShadow = true;
+          // Both themes share one shader. Upload its normal attribute alongside
+          // the rest of the mesh, including when starting in the unlit theme.
+          if (!mesh.geometry.attributes.normal) updateNormals(mesh.geometry);
+          normalVersion.set(mesh.geometry, mesh.geometry.attributes.position.version);
           prepared.add(mesh);
         }
         if (!enabled || !mesh.visible) return;
         const geometry = mesh.geometry;
         const position = geometry.attributes.position;
         if (normalVersion.get(geometry) !== position.version) {
-          if (normalVersion.has(geometry) || !geometry.attributes.normal) geometry.computeVertexNormals();
+          updateNormals(geometry);
           normalVersion.set(geometry, position.version);
         }
       });

@@ -5,6 +5,7 @@ import { createEntranceHand } from "./entrance-hand.js";
 import { createStickerEntrance } from "./sticker-entrance.js";
 import { createStickerLinks } from "./sticker-links.js";
 import { createGreeting } from "./greeting.js";
+import { writingDuration } from "./writing-time.js";
 import * as T from "./runtime/Web/vendor/three.js";
 import { assemble, validate } from "./runtime/Web/appearance.js";
 import { loadTextures, makeMesh, poseMesh, setSurface } from "./runtime/Web/geometry.js";
@@ -43,7 +44,7 @@ function measurePortrait(parts, projection) {
   };
 }
 
-export async function createStudioPlayer(host, initialRecipe, {active = true, stageSettings = {}, catalog, tapToEdit = false} = {}) {
+export async function createStudioPlayer(host, initialRecipe, {active = true, stageSettings = {}, catalog, tapToEdit = false, takeOpeningTime} = {}) {
   const [manifest, fields, palette, actions, idle] = await Promise.all([
     json(new URL("manifest.json", root)),
     catalog?.fields ?? json(new URL("LumaControls.json", root)),
@@ -60,7 +61,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   // Fetch the first mesh and its textures concurrently, before creating a GPU context.
   const [initialParts, textures, greeting, entrance] = await Promise.all([
     assemble(store, lib, controls, look), loadTextures(root, store, lib), createGreeting(),
-    createEntranceHand(store, lib, root, look).then(createStickerEntrance),
+    createStickerEntrance(createEntranceHand(store, lib, root, look)),
   ]);
   const renderer = new T.WebGLRenderer({antialias: true, alpha: true, powerPreference: "high-performance", precision: "highp"});
   renderer.setClearColor(0, 0);
@@ -88,13 +89,14 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   const reference = new T.Matrix4().fromArray(idle.frames[0].projection);
   const trackMatrix = new T.Matrix4();
   renderer.shadowMap.type = T.PCFShadowMap;
-  const stage = createPhysicalStage(renderer,greeting,orbit,reference,toViewer,entrance);
+  const stage = createPhysicalStage(renderer,greeting.letters,orbit,reference,toViewer,entrance);
   stage.setStageSettings(stageSettings);
   const stickerLinks = createStickerLinks(host, entrance.stickers, stage, canvas);
   let inEditor = false, lastDrawTime = -1;
   let stageDirty = false, reflectionTimer = 0;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let entranceStart = null, entranceDone = false;
+  let entranceDone = false;
+  let entranceWave = null;
   let entrancePose = entrance.update(0);
   let portrait, zoom, shiftX, shiftY;
   let headCenterY = 0;
@@ -120,12 +122,33 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     }
   }
 
-  function finishEntrance() {
+  function prepareEntranceWave() {
+    entranceWave ??= actors.prepare("person_waving", look).catch(() => null);
+    return entranceWave;
+  }
+
+  function finishEntrance(waveToViewer = false) {
+    if (!waveToViewer && entranceWave) {
+      entranceWave = null;
+      performanceTrack = null;
+      actors.reset();
+      dirty = true;
+    }
     if (entranceDone) return;
     entrance.finish();
+    stage.refreshReflections();
     entranceDone = true;
     entrancePose = {yaw: 0, pitch: 0};
     dirty = true;
+    if (waveToViewer) {
+      const request = prepareEntranceWave();
+      request.then(stage => {
+        if (dead || request !== entranceWave) return;
+        if (!stage) { entranceWave = null; return; }
+        performanceTrack = {id: "person_waving", stage, start: clock()};
+        schedule();
+      });
+    }
   }
 
   function install(parts, recipe) {
@@ -210,7 +233,8 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
       renderer.render(scene,camera);
     } else {
       lastDrawTime = clock();
-      stage.render(motion.matches ? 0 : lastDrawTime);
+      greeting.updateWriting(lastDrawTime, motion.matches);
+      stage.render(motion.matches ? 0 : lastDrawTime, !entranceDone && lastDrawTime >= writingDuration);
     }
   }
 
@@ -225,13 +249,15 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     const t = clock();
     const animateEntrance = !inEditor && !entranceDone;
     if (animateEntrance) {
-      entranceStart ??= t;
-      const age = t - entranceStart;
-      if (age >= entrance.duration || motion.matches) finishEntrance();
-      else entrancePose = entrance.update(age);
+      const age = t - writingDuration;
+      if (age >= entrance.duration || motion.matches) finishEntrance(!motion.matches);
+      else if (age > 0) {
+        prepareEntranceWave();
+        entrancePose = entrance.update(age);
+      }
     }
     const dt = Math.min(.1, Math.max(0, t - lastGazeTime));
-    const drawSettings = stageDirty;
+    const drawSettings = stageDirty || (!inEditor && stage.needsReflectionFrame);
     stageDirty = false;
     const drawSwitch = !inEditor && (switchDirty || pullSwitch.active);
     if (drawSwitch) pullSwitch.update(dt, motion.matches);
@@ -243,6 +269,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
         frame = actors.update(performanceTrack.stage, Math.max(0, age));
       } else {
         actors.reset();
+        entranceWave = null;
         performanceTrack = null;
       }
     }
@@ -258,7 +285,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   }
 
   function schedule() {
-    const animateStage = !inEditor && (stageDirty || switchDirty || pullSwitch.active);
+    const animateStage = !inEditor && (stageDirty || switchDirty || pullSwitch.active || stage.needsReflectionFrame);
     if (!raf && running && !dead && (!motion.matches || performanceTrack || animateStage || !gaze.equals(gazeTarget))) raf = requestAnimationFrame(tick);
   }
 
@@ -268,7 +295,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     canvas.style.cursor = inEditor ? "" : "default";
     canvas.style.touchAction = inEditor ? "none" : "auto";
     canvas.setAttribute("aria-label", inEditor ? "Clayface preview. Drag or use arrow keys to rotate." : tapToEdit ? "Tap the Clayface head or press Enter to customize it." : "Parth’s Clayface portrait.");
-    if (inEditor && entranceStart !== null) finishEntrance();
+    if (inEditor) finishEntrance();
     fit.makeScale(Math.min(1, h / w), Math.min(1, w / h), 1);
     if (!portrait) return;
     const unit = Math.min(w, h) / 2;
@@ -313,6 +340,12 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   function setActive(value) {
     if (dead || running === value) return;
     elapsed = clock();
+    if (value && takeOpeningTime) {
+      // Render the matching ink before main.js uncovers the live canvas.
+      elapsed = takeOpeningTime();
+      takeOpeningTime = null;
+      render(lastFrame ?? neutral);
+    }
     startedAt = performance.now();
     running = value;
     if (running) schedule();

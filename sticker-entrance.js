@@ -25,17 +25,18 @@ for (const {key, x, y} of placement) {
   defaultSettings[key + "Depth"] = 0;
 }
 
-export async function createStickerEntrance(hand) {
+export async function createStickerEntrance(handReady) {
   const loader = new T.TextureLoader();
-  let maps, engravedSurface, engravingSpill;
+  let hand, maps, engravedSurface, engravingSpill;
   try {
-    [maps, engravedSurface, engravingSpill] = await Promise.all([
+    [hand, maps, engravedSurface, engravingSpill] = await Promise.all([
+      handReady,
       Promise.all(placement.map(({file}) => loader.loadAsync(new URL("./media/" + file, import.meta.url).href))),
       loadSceneGeometry("wall-engraving.json.gz"),
       loader.loadAsync(new URL("./media/engraving-spill.png", import.meta.url).href),
     ]);
   } catch (error) {
-    hand.dispose();
+    Promise.resolve(handReady).then(hand => hand.dispose(), () => {});
     throw error;
   }
 
@@ -165,7 +166,7 @@ export async function createStickerEntrance(hand) {
     // Interpolate angles around the back of the head when crossing the wall's center.
     const previous = stickers[Math.max(0, index - 1)].target;
     const follow = ease(elapsed, 0, .86);
-    const turn = ease(time, .12, firstPickup + .56);
+    const turn = ease(time, 0, firstPickup + .56);
     const returnToFront = ease(time, lastRelease, duration);
     const x = T.MathUtils.lerp(previous.x, target.x, follow);
     const y = T.MathUtils.lerp(previous.y, target.y, follow);

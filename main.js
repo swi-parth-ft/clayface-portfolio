@@ -3,6 +3,7 @@ import { validate } from "./runtime/Web/appearance.js";
 import { createStudioOptions } from "./studio-options.js";
 import { json } from "./runtime/Web/packets.js";
 import { createExpressionPicker } from "./expression-picker.js";
+import { takeOpeningTime } from "./opening-greeting.js";
 
 const $ = selector => document.querySelector(selector);
 const section = $("#characters");
@@ -139,7 +140,7 @@ async function ensurePlayer() {
     playerRequest = Promise.all([loadConfig(), import("./studio-player.js")]).then(async ([catalog, {createStudioPlayer}]) => {
       const starting = recipe;
       const stageSettings = readStageOverrides();
-      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog, tapToEdit});
+      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog, tapToEdit, takeOpeningTime});
       bindStageControls(value, stageSettings);
       player = value;
       liveTarget = starting;

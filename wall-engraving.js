@@ -23,17 +23,15 @@ export function createWallEngraving(wall, geometry, spill) {
   // light still strikes the actual sloped cuts and casts shadows across them.
   const cavity = geometry.getAttribute("cavity");
   const uv = new T.Float32BufferAttribute(new Float32Array(2 * cavity.count), 2);
-  const pigments = new T.Float32BufferAttribute(new Float32Array(3 * cavity.count), 3);
   for (let i = 0; i < cavity.count; i++) uv.setXY(i, .25 + .5 * cavity.getX(i), .5);
   geometry.setAttribute("uv", uv);
-  geometry.setAttribute("color", pigments);
   geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
   const occlusion = new T.DataTexture(new Uint8Array([255, 255, 255, 255, 78, 78, 78, 255]), 2, 1);
   occlusion.minFilter = occlusion.magFilter = T.LinearFilter;
   occlusion.needsUpdate = true;
   const finish = new T.MeshStandardMaterial({
-    roughness: paint.roughness, vertexColors: true, aoMap: occlusion, emissiveMap: occlusion,
+    roughness: paint.roughness, aoMap: occlusion, emissiveMap: occlusion,
     shadowSide: T.FrontSide,
   });
   const carving = new T.Mesh(geometry, finish);
@@ -47,6 +45,7 @@ export function createWallEngraving(wall, geometry, spill) {
   const lamp = {
     engravingOn: {value: 0}, engravingOrigin: {value: new T.Vector3(0, 0, 1)},
     engravingSpill: {value: spill}, engravingTint: {value: lampColor},
+    engravingPlaster: {value: new T.Color(0x73777b)},
   };
   function lightGrooves(shader) {
     Object.assign(shader.uniforms, lamp);
@@ -66,9 +65,13 @@ export function createWallEngraving(wall, geometry, spill) {
       uniform float engravingOn;
       uniform sampler2D engravingSpill;
       uniform vec3 engravingTint;
+      uniform vec3 engravingPlaster;
       varying float grooveDepth;
       varying vec2 glowUV;
-    ` + shader.fragmentShader.replace("#include <emissivemap_fragment>", `
+    ` + shader.fragmentShader.replace("#include <color_fragment>", `
+      #include <color_fragment>
+      diffuseColor.rgb = mix(diffuseColor.rgb, engravingPlaster, engravingOn * grooveDepth);
+    `).replace("#include <emissivemap_fragment>", `
       #include <emissivemap_fragment>
       if (engravingOn > 0.) {
         float liner = smoothstep(.22, .80, grooveDepth);
@@ -87,21 +90,15 @@ export function createWallEngraving(wall, geometry, spill) {
     carving.add(light);
     return light;
   });
-  const wallPoint = new T.Vector3(), color = new T.Color();
-  const exposedPlaster = new T.Color(0x73777b);
+  const wallPoint = new T.Vector3();
   return {
     setPaint(dark) {
       lamp.engravingOn.value = Number(dark);
-      for (const light of lamps) light.visible = dark;
+      for (const light of lamps) light.intensity = Number(dark) * .018 * lamp.engravingOrigin.value.z ** 2;
       paint.color.fromBufferAttribute(wall.geometry.getAttribute("color"), 0);
       paint.emissive.copy(wall.material.emissive);
+      finish.color.copy(paint.color);
       finish.emissive.copy(paint.emissive);
-      for (let i = 0; i < pigments.count; i++) {
-        color.copy(paint.color);
-        if (dark) color.lerp(exposedPlaster, cavity.getX(i));
-        pigments.setXYZ(i, color.r, color.g, color.b);
-      }
-      pigments.needsUpdate = true;
     },
     layout(camera, width, height) {
       const pixels = Math.min(width * .45, T.MathUtils.clamp(width * .22, 140, 280));
@@ -118,7 +115,7 @@ export function createWallEngraving(wall, geometry, spill) {
       carving.position.set(left - bounds.min.x * scale, edge.y, 0);
       lamp.engravingOrigin.value.set(carving.position.x, carving.position.y, scale);
       for (const light of lamps) {
-        light.intensity = .018 * scale * scale;
+        light.intensity = lamp.engravingOn.value * .018 * scale * scale;
         light.distance = 1.4 * scale;
       }
       const bottom = edge.y + scale * bounds.min.y, top = edge.y + scale * bounds.max.y;

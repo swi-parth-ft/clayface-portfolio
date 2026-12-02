@@ -34,22 +34,9 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   camera.lookAt(0,0,0);
   camera.updateMatrixWorld();
   const set = createStageSet(scene);
-  const studioLights = new T.Group();
-  const studioKey = new T.DirectionalLight(0xffffff, 1.3);
-  studioKey.position.set(-1.2, 2.1, 3);
-  studioKey.castShadow = true;
-  studioKey.shadow.mapSize.set(1024, 1024);
-  Object.assign(studioKey.shadow.camera, {left: -3, right: 3, top: 3, bottom: -3, near: .1, far: 9});
-  studioKey.shadow.camera.updateProjectionMatrix();
-  studioKey.shadow.normalBias = .006;
-  studioKey.shadow.bias = -.0003;
-  studioKey.shadow.intensity = .55;
-  const studioSky = new T.HemisphereLight(0xffffff, 0xdecec0, .8);
-  studioLights.add(studioKey, studioSky);
-  studioLights.visible = false;
   const studioReflection = makeStudioReflection(renderer);
   const cordRig = new T.Group();
-  scene.add(studioLights, cordRig);
+  scene.add(cordRig);
   scene.add(letters, entrance.object);
   const anchor = new T.Group(), performance = new T.Group();
   performance.matrixAutoUpdate = false;
@@ -64,7 +51,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   cubeCamera.updateCoordinateSystem();
   const lighting = createStageMaterials(set.spotlight, cube.texture);
   const lightSettings = {...set.defaults};
-  letters.material.envMap = cube.texture;
+  letters.material.envMap = studioReflection.texture;
   letters.material.envMapIntensity = 1.25;
   const pickTarget = new T.WebGLRenderTarget(1,1);
   const pickCamera = new T.PerspectiveCamera();
@@ -91,10 +78,18 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   const toNative = toViewer.clone().invert();
   const size = new T.Vector2();
   let lastProbe = -Infinity, nextFace = 0;
+  let probeReady = false, deferProbe = true, presentProbe = false;
   let currentWidth = 0, currentHeight = 0;
   let lastBounds = null;
   let spotlightMode = true;
   entrance.setTheme(spotlightMode);
+  // The floor is outside the light-mode draw list. Compile its screen shader
+  // during idle time while the live portrait is already on screen.
+  const warmFloor = () => {
+    if (!spotlightMode && renderer.shadowMap.enabled) renderer.compileAsync(set.floor, camera, scene);
+  };
+  const warmup = window.requestIdleCallback
+    ? window.requestIdleCallback(warmFloor, {timeout: 1000}) : setTimeout(warmFloor, 100);
   const cordPoint = new T.Vector3();
   const textRestZ = .16;
   const defaultTextColors = {lightTextColor: "#000000", darkTextColor: "#ffffff"};
@@ -163,22 +158,22 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     renderer.render(scene, view);
     letters.visible = anchor.visible = cordRig.visible = true;
   }
-  function updateProbe(seconds) {
-    // Reuse the shadow map of the complete stage for the reflection capture.
+  function updateProbe(seconds, stickersMoving) {
+    // Present the new lighting first. Each following frame captures at most
+    // one reflection face using the shadows from its main camera pass.
+    if (deferProbe) { deferProbe = false; return; }
+    if (nextFace === 0 && Number.isFinite(lastProbe) && (!stickersMoving || seconds - lastProbe < 2)) return;
     renderer.shadowMap.autoUpdate = false;
-    if (!Number.isFinite(lastProbe)) {
-      for (let face=0; face<6; face++) captureFace(face);
-      cube.texture.needsPMREMUpdate = true;
-      lastProbe = seconds;
-    } else if (seconds-lastProbe >= 2 || nextFace > 0) {
-      captureFace(nextFace);
-      nextFace = (nextFace+1)%6;
-      if (nextFace === 0) {
-        cube.texture.needsPMREMUpdate = true;
-        lastProbe = seconds;
-      }
-    }
+    captureFace(nextFace);
     renderer.shadowMap.autoUpdate = true;
+    renderer.setRenderTarget(null);
+    nextFace = (nextFace + 1) % 6;
+    if (nextFace === 0) {
+      cube.texture.needsPMREMUpdate = true;
+      letters.material.envMap = cube.texture;
+      probeReady = presentProbe = true;
+      lastProbe = seconds;
+    }
   }
 
   function stickerAtPixel(x, y) {
@@ -245,6 +240,9 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       lastProbe = -Infinity;
       nextFace = 0;
     },
+    get needsReflectionFrame() {
+      return spotlightMode && (!Number.isFinite(lastProbe) || nextFace !== 0 || presentProbe);
+    },
     setPullCord(object) {
       cordRig.clear();
       if (!object) return;
@@ -265,13 +263,10 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       spotlightMode = enabled;
       applyTextColor();
       entrance.setTheme(enabled);
-      set.group.visible = enabled;
-      studioLights.visible = !enabled;
+      set.setTheme(enabled, lightSettings);
       scene.background = enabled ? darkBackground : whiteBackground;
-      letters.material.envMap = enabled ? cube.texture : studioReflection.texture;
-      letters.material.needsUpdate = true;
-      lastProbe = -Infinity;
-      nextFace = 0;
+      letters.material.envMap = enabled && probeReady ? cube.texture : studioReflection.texture;
+      deferProbe = true;
     },
     layout(w,h,bounds) {
       if (bounds !== lastBounds || w !== currentWidth || h !== currentHeight) {
@@ -316,21 +311,15 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       m[3]=m[7]=m[11]=0;
       performance.matrixWorldNeedsUpdate=true;
     },
-    render(seconds) {
+    render(seconds, stickersMoving) {
       if (orbit.parent !== performance) performance.add(orbit);
       renderer.shadowMap.enabled = true;
       lighting.update(orbit, camera, spotlightMode);
       lighting.update(entrance.hand, camera, spotlightMode);
-      if (spotlightMode) {
-        if (!Number.isFinite(lastProbe)) {
-          // Populate the shadow map with the entire head before excluding it from the probe.
-          renderer.setRenderTarget(null);
-          renderer.render(scene, camera);
-        }
-        updateProbe(seconds);
-      }
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
+      presentProbe = false;
+      if (spotlightMode) updateProbe(seconds, stickersMoving);
     },
     editor(studioScene,studioCamera) {
       if (orbit.parent !== studioScene) studioScene.add(orbit);
@@ -357,12 +346,13 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       return pixel[3] > 16;
     },
     dispose() {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(warmup);
+      else clearTimeout(warmup);
       for (const material of stickerIds) material.dispose();
       entrance.dispose();
-      studioKey.shadow.dispose();
       cordRig.clear(); studioReflection.dispose();
       set.dispose(); cube.dispose(); pickTarget.dispose();
-      letters.geometry.dispose(); letters.material.dispose();
+      letters.geometry.dispose(); letters.material.dispose(); letters.customDepthMaterial.dispose();
     },
   };
 }

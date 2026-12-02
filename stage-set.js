@@ -32,13 +32,19 @@ export function createStageSet(scene) {
   spotlight.shadow.camera.near = .10;
   spotlight.shadow.bias = -.00015;
   spotlight.shadow.normalBias = .002;
-  stage.add(spotlight, spotlight.target);
+  scene.add(spotlight, spotlight.target);
 
   // A dim bounce from the front lights vertical surfaces and leaves the unlit floor dark.
   const bounce = new T.DirectionalLight(0xf1f6ff, defaults.fill);
-  bounce.position.set(1.1, .06, 3);
+  bounce.castShadow = true;
+  bounce.shadow.mapSize.set(1024, 1024);
+  Object.assign(bounce.shadow.camera, {left: -3, right: 3, top: 3, bottom: -3, near: .1, far: 9});
+  bounce.shadow.camera.updateProjectionMatrix();
+  bounce.shadow.normalBias = .006;
+  bounce.shadow.bias = -.0003;
   const sky = new T.HemisphereLight(0x9caec7, 0x343842, .055);
-  stage.add(bounce, sky);
+  scene.add(bounce, sky);
+  let dark = true;
 
   const fixture = new T.Group();
   fixture.name = "Overhead lamp";
@@ -80,16 +86,16 @@ export function createStageSet(scene) {
     spotlight.position.set(values.x, values.y, values.z);
     spotlight.target.position.copy(spotlight.position).add(axis);
     spotlight.color.setRGB(values.red / 255, values.green / 255, values.blue / 255, T.SRGBColorSpace);
-    spotlight.intensity = values.intensity;
+    spotlight.intensity = dark ? values.intensity : 0;
     spotlight.angle = T.MathUtils.degToRad(values.angle);
     spotlight.penumbra = values.penumbra;
     spotlight.distance = values.distance;
     spotlight.shadow.intensity = values.shadow;
     spotlight.shadow.camera.far = values.distance || 35;
     spotlight.shadow.camera.updateProjectionMatrix();
-    spotlight.shadow.needsUpdate = true;
+    spotlight.shadow.needsUpdate = dark;
 
-    bounce.intensity = values.fill;
+    bounce.intensity = dark ? values.fill : 1.3;
 
     lens.material.color.copy(spotlight.color).multiply(diffuserGain).multiplyScalar(values.intensity / referenceIntensity);
     // Place the diffuser just behind the optical origin and point it along the beam.
@@ -102,16 +108,35 @@ export function createStageSet(scene) {
     floor.position.y = bottomY - .25;
   }
 
-  applyLightSettings(defaults);
+  // Keep a single light rig in both themes so switching only updates uniforms.
+  // Only the lit key needs to draw a shadow map in each theme.
+  function setTheme(useDark, values) {
+    dark = useDark;
+    stage.visible = dark;
+    spotlight.shadow.autoUpdate = dark;
+    bounce.shadow.autoUpdate = bounce.shadow.needsUpdate = !dark;
+    bounce.shadow.intensity = dark ? 0 : .55;
+    if (dark) bounce.position.set(1.1, .06, 3);
+    else bounce.position.set(-1.2, 2.1, 3);
+    bounce.color.setHex(dark ? 0xf1f6ff : 0xffffff);
+    sky.color.setHex(dark ? 0x9caec7 : 0xffffff);
+    sky.groundColor.setHex(dark ? 0x343842 : 0xdecec0);
+    sky.intensity = dark ? .055 : .8;
+    applyLightSettings(values);
+  }
+
+  setTheme(true, defaults);
   setFloorBelow(-1.2);
 
   function dispose() {
     stage.removeFromParent();
+    scene.remove(spotlight, spotlight.target, bounce, sky);
     spotlight.shadow.dispose();
+    bounce.shadow.dispose();
     for (const mesh of [floor, baffle, lens]) {
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
   }
-  return {group: stage, spotlight, bounce, sky, floor, fixture, setFloorBelow, defaults, applyLightSettings, dispose};
+  return {spotlight, floor, fixture, setFloorBelow, setTheme, defaults, applyLightSettings, dispose};
 }
