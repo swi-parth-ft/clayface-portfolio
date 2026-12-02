@@ -1,23 +1,31 @@
 import * as T from "./runtime/Web/vendor/three.js";
 import { cornerLayout } from "./stage-framing.js";
 
-// Milliseconds and relative light output. The early arcs strike quickly and
-// decay more slowly. Later dips keep some light as the discharge stabilizes.
+// Milliseconds and relative output of a starting fluorescent tube.
 const starterCurve = [
-  [0, 0], [20, .01], [33, .2], [47, .24], [78, .035], [89, .03],
-  [101, .46], [119, .5], [149, .09], [162, .09],
-  [175, .68], [191, .57], [214, .2], [226, .17],
-  [239, .76], [257, .78], [278, .52], [295, .8],
-  [314, .69], [339, .92], [359, .88], [420, 1],
+  // Weak initial sputter, followed by a failed strike.
+  [0, 0], [80, .015], [100, .16], [135, .03], [188, .01],
+  [210, .45], [245, .19], [270, .31], [310, .025], [510, .01],
+  // A stronger burst nearly holds. The residual glow fades during the pause.
+  [545, .78], [595, .64], [625, .12], [688, .10], [712, .86],
+  [760, .61], [795, .72], [842, .37], [890, .52], [955, .08],
+  [1030, .015], [1290, .005],
+  // The arc catches, flutters and runs bright before one last dropout.
+  [1330, .22], [1380, .11], [1410, .92], [1500, .82], [1540, .31],
+  [1580, .69], [1610, .42], [1650, .85], [1720, .75], [1790, .94],
+  [1940, .9], [2040, .95], [2080, .14], [2160, .055],
+  // Final strike and settling afterglow.
+  [2200, .98], [2270, .89], [2310, .55], [2360, .82], [2410, .75], [2500, 1],
 ];
 
 function starterStrikes() {
-  let elapsed = 0;
   return starterCurve.map(([ms, power], i) => {
-    if (i) elapsed += (ms - starterCurve[i - 1][0]) * (.83 + .34 * Math.random());
-    // Vary the partially conducting arc. Both the unlit and stable endpoints stay exact.
+    if (i === 0 || i === starterCurve.length - 1) return [ms, power];
+    // Jitter each strike inside its neighbors so every pull keeps the exact duration.
+    const gap = Math.min(ms - starterCurve[i - 1][0], starterCurve[i + 1][0] - ms);
+    const time = ms + (Math.random() - .5) * .5 * gap;
     const variation = .36 * (Math.random() - .5) * power * (1 - power);
-    return [elapsed, power + variation];
+    return [time, power + variation];
   });
 }
 

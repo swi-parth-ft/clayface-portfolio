@@ -11,11 +11,11 @@ const placement = [
     href: "https://apps.apple.com/ca/developer/parth-antala/id1648952099"},
   {key: "threads", name: "Threads", file: "threads-sticker.webp", x: 1.36, y: -.45, tilt: .10,
     href: "https://www.threads.com/@parth.ant"},
-  {key: "mail", name: "Mail", file: "mail-sticker.webp", x: -1.48, y: -.27, tilt: -.08,
+  {key: "mail", name: "Mail", file: "mail-sticker.webp", x: -1.48, y: -.41, tilt: -.08,
     href: "mailto:me@parthant.com"},
-  {key: "github", name: "GitHub", file: "github-sticker.webp", x: -.88, y: 1.30, tilt: .13,
+  {key: "github", name: "GitHub", file: "github-sticker.webp", x: -.43, y: 1.55, tilt: .13,
     href: "https://github.com/swi-parth-ft"},
-  {key: "xSocial", name: "X", file: "x-sticker.webp", x: -1.46, y: .52, tilt: -.10,
+  {key: "xSocial", name: "X", file: "x-sticker.webp", x: -1.46, y: .64, tilt: -.10,
     href: "https://x.com/parth_ant"},
 ];
 const lastRelease = firstPickup + placement.length * strokeDuration;
