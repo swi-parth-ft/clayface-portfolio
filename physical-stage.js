@@ -240,8 +240,8 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       lastProbe = -Infinity;
       nextFace = 0;
     },
-    get needsReflectionFrame() {
-      return customProbe && spotlightMode && (!Number.isFinite(lastProbe) || nextFace !== 0 || presentProbe);
+    get needsAnimationFrame() {
+      return entrance.signIgniting || (customProbe && spotlightMode && (!Number.isFinite(lastProbe) || nextFace !== 0 || presentProbe));
     },
     setPullCord(object) {
       cordRig.clear();

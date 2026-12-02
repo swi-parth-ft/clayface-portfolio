@@ -274,7 +274,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
       }
     }
     const dt = Math.min(.1, Math.max(0, t - lastGazeTime));
-    const drawSettings = stageDirty || (!inEditor && stage.needsReflectionFrame);
+    const drawSettings = stageDirty || (!inEditor && stage.needsAnimationFrame);
     stageDirty = false;
     const drawSwitch = !inEditor && (switchDirty || pullSwitch.active);
     if (drawSwitch) pullSwitch.update(dt, motion.matches);
@@ -302,7 +302,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   }
 
   function schedule() {
-    const animateStage = !inEditor && (stageDirty || switchDirty || pullSwitch.active || stage.needsReflectionFrame);
+    const animateStage = !inEditor && (stageDirty || switchDirty || pullSwitch.active || stage.needsAnimationFrame);
     if (!raf && running && !dead && (!motion.matches || performanceTrack || animateStage || !gaze.equals(gazeTarget))) raf = requestAnimationFrame(tick);
   }
 

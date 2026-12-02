@@ -1,12 +1,25 @@
 import * as T from "./runtime/Web/vendor/three.js";
 import { cornerLayout } from "./stage-framing.js";
 
-// Milliseconds and relative output for two starter strikes, then a sustained arc.
-const ignition = [
-  [0, 0], [55, .003], [80, .36], [145, .42], [180, .008],
-  [275, .008], [310, .76], [385, .79], [425, .025],
-  [500, .025], [575, .86], [790, 1],
+// Milliseconds and relative light output. The early arcs strike quickly and
+// decay more slowly. Later dips keep some light as the discharge stabilizes.
+const starterCurve = [
+  [0, 0], [20, .01], [33, .2], [47, .24], [78, .035], [89, .03],
+  [101, .46], [119, .5], [149, .09], [162, .09],
+  [175, .68], [191, .57], [214, .2], [226, .17],
+  [239, .76], [257, .78], [278, .52], [295, .8],
+  [314, .69], [339, .92], [359, .88], [420, 1],
 ];
+
+function starterStrikes() {
+  let elapsed = 0;
+  return starterCurve.map(([ms, power], i) => {
+    if (i) elapsed += (ms - starterCurve[i - 1][0]) * (.83 + .34 * Math.random());
+    // Vary the partially conducting arc. Both the unlit and stable endpoints stay exact.
+    const variation = .36 * (Math.random() - .5) * power * (1 - power);
+    return [elapsed, power + variation];
+  });
+}
 
 export function createWallEngraving(wall, geometry, spill) {
   // Replace the backdrop's upper quad with four faces surrounding the carved surface.
@@ -101,16 +114,16 @@ export function createWallEngraving(wall, geometry, spill) {
   });
   const wallPoint = new T.Vector3();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let ignitionStart = null, nextStrike = 1;
+  let ignition = null, ignitionStart = 0, nextStrike = 1;
   function setPower(power) {
     lamp.engravingPower.value = power;
     for (const light of lamps) light.intensity = power * .018 * lamp.engravingOrigin.value.z ** 2;
   }
   function updateLight() {
-    if (ignitionStart === null) return;
+    if (!ignition) return;
     const age = performance.now() - ignitionStart;
     if (reducedMotion.matches || age >= ignition.at(-1)[0]) {
-      ignitionStart = null;
+      ignition = null;
       setPower(1);
       return;
     }
@@ -120,15 +133,17 @@ export function createWallEngraving(wall, geometry, spill) {
   }
   return {
     updateLight,
+    get igniting() { return ignition !== null; },
     setPaint(dark, switching) {
       lamp.engravingOn.value = Number(dark);
       // Previewing the alternate material during shader warmup leaves an
       // in-flight switch on its original clock.
       if (switching) {
-        ignitionStart = dark && !reducedMotion.matches ? performance.now() : null;
+        ignition = dark && !reducedMotion.matches ? starterStrikes() : null;
+        ignitionStart = performance.now();
         nextStrike = 1;
       }
-      if (dark && ignitionStart !== null) updateLight();
+      if (dark && ignition) updateLight();
       else setPower(Number(dark));
       paint.color.fromBufferAttribute(wall.geometry.getAttribute("color"), 0);
       paint.emissive.copy(wall.material.emissive);

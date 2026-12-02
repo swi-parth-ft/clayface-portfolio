@@ -1,7 +1,7 @@
 const storageKey = "clayfaces.parth.stage.v1";
 
 const stickerGroups = [
-  ["sticker", "App Store"], ["mail", "Mail"], ["github", "GitHub"], ["threads", "Threads"],
+  ["sticker", "App Store"], ["mail", "Mail"], ["github", "GitHub"], ["threads", "Threads"], ["xSocial", "X"],
 ].map(([id, name]) => ({
   id, name, sliders: [
     [id + "X", "Sticker horizontal (X)", -2.5, 2.5, .01],

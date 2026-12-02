@@ -13,8 +13,10 @@ const placement = [
     href: "https://www.threads.com/@parth.ant"},
   {key: "mail", name: "Mail", file: "mail-sticker.webp", x: -1.48, y: -.27, tilt: -.08,
     href: "mailto:me@parthant.com"},
-  {key: "github", name: "GitHub", file: "github-sticker.webp", x: -1.36, y: .90, tilt: .13,
+  {key: "github", name: "GitHub", file: "github-sticker.webp", x: -.88, y: 1.30, tilt: .13,
     href: "https://github.com/swi-parth-ft"},
+  {key: "xSocial", name: "X", file: "x-sticker.webp", x: -1.46, y: .52, tilt: -.10,
+    href: "https://x.com/parth_ant"},
 ];
 const lastRelease = firstPickup + placement.length * strokeDuration;
 const duration = lastRelease + .78;
@@ -204,6 +206,7 @@ export async function createStickerEntrance(handReady) {
   return {
     object, wall, stickers, hand: hand.object, duration, setTheme, update, getStickerSettings, setStickerSettings,
     updateSignLight: engraving.updateLight,
+    get signIgniting() { return engraving.igniting; },
     resetStickerSettings() { return setStickerSettings(defaultSettings); },
     layout(stageFloorY, floorMaterial, camera, width, height) {
       if (Number.isFinite(stageFloorY)) floorY = stageFloorY;
