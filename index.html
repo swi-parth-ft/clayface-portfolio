@@ -42,7 +42,7 @@
     "./stage-materials.js": "./stage-materials.js?v=smooth-playback-2",
     "./stage-set.js": "./stage-set.js?v=written-intro-1",
     "./wall-engraving.js": "./wall-engraving.js?v=tube-2500-1",
-    "./stage-controls.js": "./stage-controls.js?v=x-sticker-1",
+    "./stage-controls.js": "./stage-controls.js?v=local-controls-1",
     "./sticker-entrance.js": "./sticker-entrance.js?v=sticker-layout-2",
     "./opening-greeting.js": "./opening-greeting.js?v=level-1",
     "./stage-framing.js": "./stage-framing.js?v=stage-anchors-1",
@@ -182,20 +182,9 @@
       </dialog>
     </section>
 
-  <aside class="stage-controls" aria-label="Stage controls">
-    <button type="button" id="stage-controls-toggle" aria-expanded="false" aria-controls="stage-controls-panel" disabled>Stage controls</button>
-    <section id="stage-controls-panel" aria-labelledby="stage-controls-toggle" hidden>
-      <div id="stage-controls-fields">
-        <label class="stage-text-color" for="stage-textColor">Text color
-          <input type="color" id="stage-textColor" name="textColor">
-        </label>
-      </div>
-      <footer><button type="button" data-stage-action="reset">Reset all</button></footer>
-    </section>
-  </aside>
 </main><dialog id="editor" aria-labelledby="studio-heading"></dialog>
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/portrait-v2.pack">
-<link rel="modulepreload" href="./main.js?v=linear-entry-1">
+<link rel="modulepreload" href="./main.js?v=local-controls-1">
 <link rel="modulepreload" href="./studio-player.js?v=tube-starter-2">
 <link rel="modulepreload" href="./runtime/Web/vendor/three.js">
 <link rel="modulepreload" href="./physical-stage.js?v=tube-starter-2">
@@ -214,7 +203,11 @@
 <link rel="preload" as="fetch" crossorigin href="./media/wall-engraving.json.gz">
 <script>
   // Start styles immediately while the independent opening animation initializes.
-  Promise.all(["site.css", "studio.css", "style.css?v=smooth-playback-2", "stage-controls.css"].map(href =>
+  const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  document.documentElement.toggleAttribute("data-local-preview", localPreview);
+  const styles = ["site.css", "studio.css", "style.css?v=smooth-playback-2"];
+  if (localPreview) styles.push("stage-controls.css");
+  Promise.all(styles.map(href =>
     new Promise(resolve => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
@@ -223,7 +216,7 @@
       document.head.append(link);
     }))).then(() => {
       document.documentElement.removeAttribute("data-boot");
-      return import("./main.js?v=linear-entry-1");
+      return import("./main.js?v=local-controls-1");
     });
 </script>
 </body></html>

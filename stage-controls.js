@@ -56,6 +56,18 @@ export function readStageOverrides() {
 }
 
 export function bindStageControls(player, initialOverrides = readStageOverrides()) {
+  document.querySelector("#page").insertAdjacentHTML("beforeend", `
+    <aside class="stage-controls" aria-label="Stage controls">
+      <button type="button" id="stage-controls-toggle" aria-expanded="false" aria-controls="stage-controls-panel" disabled>Stage controls</button>
+      <section id="stage-controls-panel" aria-labelledby="stage-controls-toggle" hidden>
+        <div id="stage-controls-fields">
+          <label class="stage-text-color" for="stage-textColor">Text color
+            <input type="color" id="stage-textColor" name="textColor">
+          </label>
+        </div>
+        <footer><button type="button" data-stage-action="reset">Reset all</button></footer>
+      </section>
+    </aside>`);
   const toggle = document.querySelector("#stage-controls-toggle");
   const panel = document.querySelector("#stage-controls-panel");
   const fields = document.querySelector("#stage-controls-fields");

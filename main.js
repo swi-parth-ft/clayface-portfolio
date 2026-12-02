@@ -1,4 +1,3 @@
-import { bindStageControls, readStageOverrides } from "./stage-controls.js";
 import { validate } from "./runtime/Web/appearance.js";
 import { createStudioOptions } from "./studio-options.js";
 import { json } from "./runtime/Web/packets.js";
@@ -97,7 +96,7 @@ function resetLook(id) {
   player?.resetCamera();
 }
 
-const tapToEdit = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const localPreview = document.documentElement.hasAttribute("data-local-preview");
 const bundledFace = document.getElementById("default-face");
 const storageKey = "softspot.clayfaces.site.default." + bundledFace.dataset.revision;
 function cleanRecipe(value, fields, palette) {
@@ -137,11 +136,15 @@ function loadConfig() {
 async function ensurePlayer() {
   if (player) return player;
   if (!playerRequest) {
-    playerRequest = Promise.all([loadConfig(), import("./studio-player.js")]).then(async ([catalog, {createStudioPlayer}]) => {
+    playerRequest = Promise.all([
+      loadConfig(),
+      import("./studio-player.js"),
+      localPreview ? import("./stage-controls.js") : null,
+    ]).then(async ([catalog, {createStudioPlayer}, stageControls]) => {
       const starting = recipe;
-      const stageSettings = readStageOverrides();
-      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog, tapToEdit, takeOpeningTime});
-      bindStageControls(value, stageSettings);
+      const stageSettings = stageControls?.readStageOverrides();
+      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog, tapToEdit: localPreview, takeOpeningTime});
+      stageControls?.bindStageControls(value, stageSettings);
       host.setAttribute("data-opening-ready", "");
       await waitForOpeningWriting();
       host.removeAttribute("data-opening-ready");
@@ -459,7 +462,7 @@ let tap, blockedLink, frontLink;
 host.addEventListener("pointerdown", e => {
   blockedLink = frontLink = null;
   const link = e.target.closest(".wall-sticker-links a");
-  const canEdit = tapToEdit && !editorDialog.open && e.target.matches("canvas");
+  const canEdit = localPreview && !editorDialog.open && e.target.matches("canvas");
   tap = (link || canEdit) && e.isPrimary && e.button === 0 ? {id:e.pointerId, x:e.clientX, y:e.clientY, link} : null;
 });
 host.addEventListener("pointermove", e => {
@@ -491,7 +494,7 @@ host.addEventListener("click", e => {
 });
 host.addEventListener("keydown", e => {
   if (e.target.closest(".wall-sticker-links a")) return;
-  if ((e.key.toLowerCase() === "e" || (tapToEdit && e.key === "Enter" && e.target.matches("canvas"))) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+  if ((e.key.toLowerCase() === "e" || (localPreview && e.key === "Enter" && e.target.matches("canvas"))) && !e.metaKey && !e.ctrlKey && !e.altKey) {
     e.preventDefault();
     openEditor();
   }
