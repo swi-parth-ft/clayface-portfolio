@@ -5,6 +5,7 @@
   <style>
     body { margin: 0; }
     html[data-boot] #page { visibility: hidden; }
+    html[data-boot] .studio-inspector { display: none; }
     #opening-scene { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
     #opening-scene picture { position: absolute; inset: 0; }
     #opening-writing { position: absolute; pointer-events: none; }
@@ -25,7 +26,9 @@
   }
 }
   </script>
-  <script type="module" src="./opening-greeting.js"></script>
+  <link rel="modulepreload" href="./writing-time.js" fetchpriority="high">
+  <link rel="modulepreload" href="./media/preview/writing-layout.js" fetchpriority="high">
+  <script type="module" src="./opening-greeting.js" fetchpriority="high"></script>
   <noscript><style>
     #page > h1 {
       visibility: visible; position: fixed; z-index: 3; inset: 68% 0 auto;
@@ -179,21 +182,32 @@
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/portrait-v2.pack">
 <link rel="modulepreload" href="./main.js?v=written-intro-1">
 <link rel="modulepreload" href="./studio-player.js?v=written-intro-1">
+<link rel="modulepreload" href="./runtime/Web/vendor/three.js">
+<link rel="modulepreload" href="./physical-stage.js?v=written-intro-1">
+<link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaEyeDetail.png">
+<link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetail.png">
+<link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetailFair.png">
+<link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/LumaControls.json">
+<link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/LumaPalette.json">
+<link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/artwork.json">
+<link rel="preload" as="fetch" crossorigin href="./media/looks.json">
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/manifest.json">
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/stages/headAndHands-idle.json.gz">
-<script type="module">
-  const root = document.documentElement;
-  // The inline preview can paint while the full-resolution image is in flight.
-  const styles = ["site.css", "studio.css", "style.css", "stage-controls.css"].map(href =>
+<link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/stages/headAndHands-talk_to_the_hand.json.gz">
+<link rel="preload" as="fetch" crossorigin href="./media/macintosh-greeting.json.gz">
+<link rel="preload" as="fetch" crossorigin href="./media/wall-engraving.json.gz">
+<script>
+  // Start styles immediately while the independent opening animation initializes.
+  Promise.all(["site.css", "studio.css", "style.css", "stage-controls.css"].map(href =>
     new Promise(resolve => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = href;
       link.onload = link.onerror = resolve;
       document.head.append(link);
-    }));
-  await Promise.all(styles);
-  root.removeAttribute("data-boot");
-  await import("./main.js?v=written-intro-1");
+    }))).then(() => {
+      document.documentElement.removeAttribute("data-boot");
+      return import("./main.js?v=written-intro-1");
+    });
 </script>
 </body></html>
