@@ -1,5 +1,5 @@
 // The studio shares the kit's meshes, materials, rig and performance tracks.
-import { createPhysicalStage } from "./physical-stage.js";
+import { createPhysicalStage, loadStageReflections } from "./physical-stage.js";
 import { createPullSwitch } from "./pull-switch.js";
 import { createEntranceHand } from "./entrance-hand.js";
 import { createStickerEntrance } from "./sticker-entrance.js";
@@ -59,9 +59,10 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   const check = value => validate(value, controls, palette.skin.length);
   let look = check(initialRecipe);
   // Fetch the first mesh and its textures concurrently, before creating a GPU context.
-  const [initialParts, textures, greeting, entrance] = await Promise.all([
+  const [initialParts, textures, greeting, entrance, reflections] = await Promise.all([
     assemble(store, lib, controls, look), loadTextures(root, store, lib), createGreeting(),
     createStickerEntrance(createEntranceHand(store, lib, root, look)),
+    loadStageReflections(),
   ]);
   const renderer = new T.WebGLRenderer({antialias: true, alpha: true, powerPreference: "high-performance", precision: "highp"});
   renderer.setClearColor(0, 0);
@@ -89,10 +90,10 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   const reference = new T.Matrix4().fromArray(idle.frames[0].projection);
   const trackMatrix = new T.Matrix4();
   renderer.shadowMap.type = T.PCFShadowMap;
-  const stage = createPhysicalStage(renderer,greeting.letters,orbit,reference,toViewer,entrance);
+  const stage = createPhysicalStage(renderer,greeting.letters,orbit,reference,toViewer,entrance,reflections);
   stage.setStageSettings(stageSettings);
   const stickerLinks = createStickerLinks(host, entrance.stickers, stage, canvas);
-  let inEditor = false, lastDrawTime = -1;
+  let inEditor = false;
   let stageDirty = false, reflectionTimer = 0;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let entranceDone = false;
@@ -232,9 +233,9 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
       stage.editor(scene,camera);
       renderer.render(scene,camera);
     } else {
-      lastDrawTime = clock();
-      greeting.updateWriting(lastDrawTime, motion.matches);
-      stage.render(motion.matches ? 0 : lastDrawTime, !entranceDone && lastDrawTime >= writingDuration);
+      const time = clock();
+      greeting.updateWriting(time, motion.matches);
+      stage.render(motion.matches ? 0 : time, !entranceDone && time >= writingDuration);
     }
   }
 
@@ -280,7 +281,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     }
     lastGazeTime = t;
     frame ??= motion.matches ? neutral : idle.frames[Math.floor((t % idle.duration) * idle.fps)];
-    if (frame !== lastFrame || dirty || drawSettings || drawSwitch || animateEntrance || (!inEditor && !motion.matches && t-lastDrawTime >= 1/30)) render(frame);
+    if (frame !== lastFrame || dirty || drawSettings || drawSwitch || animateEntrance) render(frame);
     schedule();
   }
 
@@ -326,10 +327,12 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
 
   function size() {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-    // Supersample the display, within the GPU limits and a 16-megapixel buffer.
-    const ratio = Math.min(2 * Math.max(1, window.devicePixelRatio || 1),
+    // Match the display's pixel grid and retain multisample antialiasing.
+    const ratio = Math.min(window.devicePixelRatio || 1,
       maxSide / Math.max(w, h), maxViewport[0] / w, maxViewport[1] / h,
-      Math.sqrt(4096 ** 2 / (w * h)));
+      Math.sqrt((3840 * 2160) / (w * h)));
+    if (canvas.width === Math.floor(w * ratio) && canvas.height === Math.floor(h * ratio)
+        && inEditor === !!host.closest("dialog") && portrait) return;
     renderer.setDrawingBufferSize(w, h, ratio);
     renderer.getDrawingBufferSize(raster);
     layout();
@@ -488,6 +491,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   try {
     size();
     install(initialParts, look);
+    await stage.prepareThemes();
     setActive(active);
   } catch (error) {
     dispose();

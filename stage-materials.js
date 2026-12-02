@@ -179,6 +179,7 @@ export function createStageMaterials(spotlight, reflectionTexture = null) {
   const normalVersion = new WeakMap();
 
   return {
+    setEnvironment(texture) { uniforms.stageEnvironment.value = texture; },
     update(root, camera, enabled = true) {
       // Three supplies the light position, cone, falloff and shadow map in the
       // drawing camera's view space, including during offscreen passes.

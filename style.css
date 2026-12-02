@@ -39,6 +39,7 @@ body { background:var(--stage-bg); }
   cursor: grab;
 }
 #pull-switch[data-pulling] { cursor: grabbing; }
+#page #live-stage[data-opening-ready] #pull-switch { visibility: visible; }
 #pull-switch:focus-visible { outline: 2px solid #bf9253; outline-offset: 2px; }
 #editor #pull-switch { display: none; }
 

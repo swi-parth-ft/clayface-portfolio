@@ -2,29 +2,9 @@ import * as T from "./runtime/Web/vendor/three.js";
 import { createStageSet } from "./stage-set.js";
 import { createStageMaterials } from "./stage-materials.js";
 
-// Capture broad studio reflectors once. Their highlights reveal the small links
-// and the curved handle even along the unlit edge of the dark stage.
-function makeStudioReflection(renderer) {
-  const studio = new T.Scene();
-  studio.background = new T.Color(.11, .12, .14);
-  const panel = new T.PlaneGeometry(1, 1);
-  const diffuser = new T.MeshBasicMaterial({color: new T.Color(2.8, 2.7, 2.55)});
-  for (const [x, y, z, width, height] of [[-2, 2, 2, 2.2, 3], [2, .4, 1, .75, 3.6], [0, 1, -2, 3.1, 1.2]]) {
-    const card = new T.Mesh(panel, diffuser);
-    card.scale.set(width, height, 1);
-    card.position.set(x, y, z);
-    card.lookAt(0, 0, 0);
-    studio.add(card);
-  }
-  const generator = new T.PMREMGenerator(renderer);
-  const reflection = generator.fromScene(studio, 0, .1, 10, {size: 64});
-  generator.dispose();
-  panel.dispose();
-  diffuser.dispose();
-  return reflection;
-}
+export { loadStageReflections } from "./stage-reflections.js";
 
-export function createPhysicalStage(renderer, letters, orbit, reference, toViewer, entrance) {
+export function createPhysicalStage(renderer, letters, orbit, reference, toViewer, entrance, reflections) {
   const scene = new T.Scene();
   const darkBackground = new T.Color(0x080a0d), whiteBackground = new T.Color(0xffffff);
   scene.background = darkBackground;
@@ -34,7 +14,9 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   camera.lookAt(0,0,0);
   camera.updateMatrixWorld();
   const set = createStageSet(scene);
-  const studioReflection = makeStudioReflection(renderer);
+  // Upload both looks before unveiling the live portrait. Switching only changes
+  // bindings; neither the disk transfer nor the HDR processing runs on the pull.
+  for (const texture of [reflections.light, reflections.dark, reflections.cube]) renderer.initTexture(texture);
   const cordRig = new T.Group();
   scene.add(cordRig);
   scene.add(letters, entrance.object);
@@ -49,9 +31,9 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   const cubeCamera = new T.CubeCamera(.08, 35, cube);
   cubeCamera.coordinateSystem = renderer.coordinateSystem;
   cubeCamera.updateCoordinateSystem();
-  const lighting = createStageMaterials(set.spotlight, cube.texture);
+  const lighting = createStageMaterials(set.spotlight, reflections.cube);
   const lightSettings = {...set.defaults};
-  letters.material.envMap = studioReflection.texture;
+  letters.material.envMap = reflections.dark;
   letters.material.envMapIntensity = 1.25;
   const pickTarget = new T.WebGLRenderTarget(1,1);
   const pickCamera = new T.PerspectiveCamera();
@@ -77,26 +59,20 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
   const inverseReference = new T.Matrix4().multiplyMatrices(toViewer,reference.clone().invert());
   const toNative = toViewer.clone().invert();
   const size = new T.Vector2();
-  let lastProbe = -Infinity, nextFace = 0;
+  let customProbe = false, lastProbe = -Infinity, nextFace = 0;
   let probeReady = false, deferProbe = true, presentProbe = false;
   let currentWidth = 0, currentHeight = 0;
   let lastBounds = null;
   let spotlightMode = true;
   entrance.setTheme(spotlightMode);
-  // The floor is outside the light-mode draw list. Compile its screen shader
-  // during idle time while the live portrait is already on screen.
-  const warmFloor = () => {
-    if (!spotlightMode && renderer.shadowMap.enabled) renderer.compileAsync(set.floor, camera, scene);
-  };
-  const warmup = window.requestIdleCallback
-    ? window.requestIdleCallback(warmFloor, {timeout: 1000}) : setTimeout(warmFloor, 100);
   const cordPoint = new T.Vector3();
   const textRestZ = .16;
   const defaultTextColors = {lightTextColor: "#000000", darkTextColor: "#ffffff"};
   const textColors = {...defaultTextColors};
   let headRestGap = 0, textRestGap = 0;
   let requestedHeadGap, requestedTextGap;
-  const stickerKeys = new Set(Object.keys(entrance.getStickerSettings()));
+  const defaultStickers = entrance.getStickerSettings();
+  const stickerKeys = new Set(Object.keys(defaultStickers));
 
   function placeDepths() {
     // Gaps are measured from the backs of the neutral meshes to the wall plane.
@@ -132,6 +108,15 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     applyTextColor();
     placeDepths();
     if (Object.keys(values).some(key => stickerKeys.has(key))) entrance.setStickerSettings(values);
+    const stickers = entrance.getStickerSettings();
+    customProbe = requestedHeadGap !== undefined || requestedTextGap !== undefined ||
+      Object.keys(set.defaults).some(key => lightSettings[key] !== set.defaults[key]) ||
+      Object.keys(defaultStickers).some(key => stickers[key] !== defaultStickers[key]);
+    if (!customProbe) {
+      lighting.setEnvironment(reflections.cube);
+      letters.material.envMap = spotlightMode ? reflections.dark : reflections.light;
+      probeReady = false;
+    }
     return getStageSettings();
   }
 
@@ -164,12 +149,15 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     if (deferProbe) { deferProbe = false; return; }
     if (nextFace === 0 && Number.isFinite(lastProbe) && (!stickersMoving || seconds - lastProbe < 2)) return;
     renderer.shadowMap.autoUpdate = false;
+    lighting.setEnvironment(reflections.cube);
     captureFace(nextFace);
+    if (probeReady) lighting.setEnvironment(cube.texture);
     renderer.shadowMap.autoUpdate = true;
     renderer.setRenderTarget(null);
     nextFace = (nextFace + 1) % 6;
     if (nextFace === 0) {
       cube.texture.needsPMREMUpdate = true;
+      lighting.setEnvironment(cube.texture);
       letters.material.envMap = cube.texture;
       probeReady = presentProbe = true;
       lastProbe = seconds;
@@ -222,6 +210,17 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     }
   }
 
+  function setSpotlightMode(enabled) {
+    if (spotlightMode === enabled) return;
+    spotlightMode = enabled;
+    applyTextColor();
+    entrance.setTheme(enabled);
+    set.setTheme(enabled, lightSettings);
+    scene.background = enabled ? darkBackground : whiteBackground;
+    letters.material.envMap = enabled ? (probeReady ? cube.texture : reflections.dark) : reflections.light;
+    deferProbe = true;
+  }
+
   return {
     stickerAtPixel,
     getStageSettings,
@@ -241,13 +240,13 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       nextFace = 0;
     },
     get needsReflectionFrame() {
-      return spotlightMode && (!Number.isFinite(lastProbe) || nextFace !== 0 || presentProbe);
+      return customProbe && spotlightMode && (!Number.isFinite(lastProbe) || nextFace !== 0 || presentProbe);
     },
     setPullCord(object) {
       cordRig.clear();
       if (!object) return;
       object.traverse(part => {
-        if (part.material?.isMeshStandardMaterial) part.material.envMap = studioReflection.texture;
+        if (part.material?.isMeshStandardMaterial) part.material.envMap = reflections.light;
       });
       cordRig.add(object);
       positionCord();
@@ -258,15 +257,34 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       cord.localToWorld(cordPoint.copy(localPoint)).project(camera);
       return target.set((1 + cordPoint.x) * currentWidth / 2, (1 - cordPoint.y) * currentHeight / 2);
     },
-    setSpotlightMode(enabled) {
-      if (spotlightMode === enabled) return;
-      spotlightMode = enabled;
-      applyTextColor();
-      entrance.setTheme(enabled);
-      set.setTheme(enabled, lightSettings);
-      scene.background = enabled ? darkBackground : whiteBackground;
-      letters.material.envMap = enabled && probeReady ? cube.texture : studioReflection.texture;
-      deferProbe = true;
+    setSpotlightMode,
+    async prepareThemes() {
+      // Compile the alternate look before uncovering the stage. Render a single
+      // screen pixel with it to initialize its actual shadow framebuffer and VAOs.
+      const initial = spotlightMode;
+      let programs;
+      try {
+        setSpotlightMode(!initial);
+        programs = renderer.compileAsync(scene, camera);
+      } finally { setSpotlightMode(initial); }
+      await programs;
+      const current = spotlightMode;
+      const scissor = renderer.getScissor(new T.Vector4()), clipping = renderer.getScissorTest();
+      try {
+        setSpotlightMode(!current);
+        lighting.update(orbit, camera, spotlightMode);
+        lighting.update(entrance.hand, camera, spotlightMode);
+        renderer.setRenderTarget(null);
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setScissor(scissor);
+        renderer.setScissorTest(clipping);
+        setSpotlightMode(current);
+        lighting.update(orbit, camera, current);
+        lighting.update(entrance.hand, camera, current);
+      }
     },
     layout(w,h,bounds) {
       if (bounds !== lastBounds || w !== currentWidth || h !== currentHeight) {
@@ -319,7 +337,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
       presentProbe = false;
-      if (spotlightMode) updateProbe(seconds, stickersMoving);
+      if (spotlightMode && customProbe) updateProbe(seconds, stickersMoving);
     },
     editor(studioScene,studioCamera) {
       if (orbit.parent !== studioScene) studioScene.add(orbit);
@@ -346,11 +364,10 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       return pixel[3] > 16;
     },
     dispose() {
-      if (window.cancelIdleCallback) window.cancelIdleCallback(warmup);
-      else clearTimeout(warmup);
       for (const material of stickerIds) material.dispose();
       entrance.dispose();
-      cordRig.clear(); studioReflection.dispose();
+      cordRig.clear();
+      reflections.light.dispose(); reflections.dark.dispose(); reflections.cube.dispose();
       set.dispose(); cube.dispose(); pickTarget.dispose();
       letters.geometry.dispose(); letters.material.dispose(); letters.customDepthMaterial.dispose();
     },

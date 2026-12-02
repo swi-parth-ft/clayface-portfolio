@@ -8,7 +8,7 @@
     html[data-boot] .studio-inspector { display: none; }
     #opening-scene { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
     #opening-scene picture { position: absolute; inset: 0; }
-    #opening-writing { position: absolute; pointer-events: none; }
+    #opening-writing { position: absolute; left: 50%; top: 50%; pointer-events: none; }
     #opening-scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
     html[data-custom-face] #opening-scene { display: none; }
     @media (prefers-color-scheme:dark) { body { background: #080a0d; } }
@@ -16,19 +16,20 @@
   <script type="importmap">
 {
   "imports": {
-    "./studio-player.js": "./studio-player.js?v=written-intro-1",
-    "./physical-stage.js": "./physical-stage.js?v=written-intro-1",
-    "./stage-materials.js": "./stage-materials.js?v=written-intro-1",
+    "./studio-player.js": "./studio-player.js?v=smooth-playback-2",
+    "./physical-stage.js": "./physical-stage.js?v=smooth-playback-2",
+    "./stage-materials.js": "./stage-materials.js?v=smooth-playback-2",
     "./stage-set.js": "./stage-set.js?v=written-intro-1",
     "./wall-engraving.js": "./wall-engraving.js?v=written-intro-1",
     "./sticker-entrance.js": "./sticker-entrance.js?v=written-intro-1",
+    "./opening-greeting.js": "./opening-greeting.js?v=smooth-playback-2",
     "./greeting.js": "./greeting.js?v=written-intro-1"
   }
 }
   </script>
   <link rel="modulepreload" href="./writing-time.js" fetchpriority="high">
-  <link rel="modulepreload" href="./media/preview/writing-layout.js" fetchpriority="high">
-  <script type="module" src="./opening-greeting.js" fetchpriority="high"></script>
+  <link rel="modulepreload" href="./media/preview/ink-films.js" fetchpriority="high">
+  <script type="module" src="./opening-greeting.js?v=smooth-playback-2" fetchpriority="high"></script>
   <noscript><style>
     #page > h1 {
       visibility: visible; position: fixed; z-index: 3; inset: 68% 0 auto;
@@ -78,18 +79,18 @@
     <img src="./media/preview/light-phone.webp?v=9143492afb8f" fetchpriority="high" alt="">
   </picture>
     <picture hidden>
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 18/10)" srcset="./media/preview/writing-dark-wide.webp">
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 13/10)" srcset="./media/preview/writing-dark-desktop.webp">
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 86/100)" srcset="./media/preview/writing-dark-square.webp">
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 57/100)" srcset="./media/preview/writing-dark-portrait.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="./media/preview/writing-dark-phone.webp">
-    <source media="(min-aspect-ratio: 18/10)" srcset="./media/preview/writing-light-wide.webp">
-    <source media="(min-aspect-ratio: 13/10)" srcset="./media/preview/writing-light-desktop.webp">
-    <source media="(min-aspect-ratio: 86/100)" srcset="./media/preview/writing-light-square.webp">
-    <source media="(min-aspect-ratio: 57/100)" srcset="./media/preview/writing-light-portrait.webp">
-    <img id="writing-source" src="./media/preview/writing-light-phone.webp" fetchpriority="high" alt="">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 18/10)" srcset="./media/preview/ink-film-dark-wide.webp">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 13/10)" srcset="./media/preview/ink-film-dark-desktop.webp">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 86/100)" srcset="./media/preview/ink-film-dark-square.webp">
+    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 57/100)" srcset="./media/preview/ink-film-dark-portrait.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="./media/preview/ink-film-dark-phone.webp">
+    <source media="(min-aspect-ratio: 18/10)" srcset="./media/preview/ink-film-light-wide.webp">
+    <source media="(min-aspect-ratio: 13/10)" srcset="./media/preview/ink-film-light-desktop.webp">
+    <source media="(min-aspect-ratio: 86/100)" srcset="./media/preview/ink-film-light-square.webp">
+    <source media="(min-aspect-ratio: 57/100)" srcset="./media/preview/ink-film-light-portrait.webp">
+    <img id="writing-source" src="./media/preview/ink-film-light-phone.webp" fetchpriority="high" alt="">
   </picture>
-    <canvas id="opening-writing" aria-hidden="true"></canvas>
+    <div id="opening-writing" aria-hidden="true"></div>
   </div>
 <main id="page"><h1 class="visually-hidden">hello, I'm Parth</h1>
     <p class="visually-hidden">iOS Developer</p>
@@ -180,10 +181,10 @@
   </aside>
 </main><dialog id="editor" aria-labelledby="studio-heading"></dialog>
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/portrait-v2.pack">
-<link rel="modulepreload" href="./main.js?v=written-intro-1">
-<link rel="modulepreload" href="./studio-player.js?v=written-intro-1">
+<link rel="modulepreload" href="./main.js?v=smooth-playback-2">
+<link rel="modulepreload" href="./studio-player.js?v=smooth-playback-2">
 <link rel="modulepreload" href="./runtime/Web/vendor/three.js">
-<link rel="modulepreload" href="./physical-stage.js?v=written-intro-1">
+<link rel="modulepreload" href="./physical-stage.js?v=smooth-playback-2">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaEyeDetail.png">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetail.png">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetailFair.png">
@@ -195,10 +196,11 @@
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/stages/headAndHands-idle.json.gz">
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/stages/headAndHands-talk_to_the_hand.json.gz">
 <link rel="preload" as="fetch" crossorigin href="./media/macintosh-greeting.json.gz">
+<link rel="preload" as="fetch" crossorigin href="./media/stage-reflections.bin.gz">
 <link rel="preload" as="fetch" crossorigin href="./media/wall-engraving.json.gz">
 <script>
   // Start styles immediately while the independent opening animation initializes.
-  Promise.all(["site.css", "studio.css", "style.css", "stage-controls.css"].map(href =>
+  Promise.all(["site.css", "studio.css", "style.css?v=smooth-playback-2", "stage-controls.css"].map(href =>
     new Promise(resolve => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
@@ -207,7 +209,7 @@
       document.head.append(link);
     }))).then(() => {
       document.documentElement.removeAttribute("data-boot");
-      return import("./main.js?v=written-intro-1");
+      return import("./main.js?v=smooth-playback-2");
     });
 </script>
 </body></html>

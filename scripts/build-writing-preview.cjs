@@ -124,16 +124,52 @@ function bakeAtlas({width, height}) {
       previous[j] = strength;
     }
   }
-  canvas.width = dw; canvas.height = 2*dh;
-  const image = ctx.createImageData(dw, 2*dh);
+  // Each row contains eleven cells: a blank followed by ten consecutive 60 Hz
+  // frames of the ink added in this interval. Its small bounding box keeps the
+  // sheet compact and allows the browser to move the strip on the compositor.
+  const frameCount = 210, perStrip = 10;
+  const arrival = new Uint16Array(n).fill(frameCount + 1);
   for (let j = 0; j < n; j++) {
-    const i = 4*j;
-    if (times[j] !== 255) image.data.set(final.subarray(i, i+3), i);
-    image.data[i+3] = 255;
-    image.data.set([times[j], times[j], times[j], 255], i + 4*n);
+    if (times[j] === 255) continue;
+    const time = Math.acos(1 - 2 * times[j] / 254) / Math.PI;
+    arrival[j] = Math.max(1, Math.ceil(time * frameCount));
+  }
+  const strips = [];
+  let sheetW = 0, sheetH = 0;
+  for (let start = 0; start < frameCount; start += perStrip) {
+    let x0 = dw, y0 = dh, x1 = -1, y1 = -1;
+    for (let j = 0; j < n; j++) {
+      if (arrival[j] <= start || arrival[j] > start + perStrip) continue;
+      const px = j % dw, py = Math.floor(j / dw);
+      x0 = Math.min(x0, px); y0 = Math.min(y0, py);
+      x1 = Math.max(x1, px); y1 = Math.max(y1, py);
+    }
+    if (x1 < x0) continue;
+    x0--; y0--; x1++; y1++;
+    const cellW = x1 - x0 + 1, cellH = y1 - y0 + 1;
+    strips.push([start, x + x0, y + y0, cellW, cellH, sheetH]);
+    sheetH += cellH;
+    sheetW = Math.max(sheetW, cellW * (perStrip + 1));
+  }
+  canvas.width = sheetW; canvas.height = sheetH;
+  const image = ctx.createImageData(sheetW, sheetH);
+  for (const [start, left, top, cellW, cellH, row] of strips) {
+    for (let cy = 0; cy < cellH; cy++) {
+      for (let cx = 0; cx < cellW; cx++) {
+        const px = left - x + cx, py = top - y + cy;
+        if (px < 0 || py < 0 || px >= dw || py >= dh) continue;
+        const j = py * dw + px;
+        const first = arrival[j] - start;
+        if (first < 1 || first > perStrip) continue;
+        for (let step = first; step <= perStrip; step++) {
+          const i = 4 * ((row + cy) * sheetW + step * cellW + cx);
+          image.data.set(final.subarray(4*j, 4*j + 4), i);
+        }
+      }
+    }
   }
   ctx.putImageData(image, 0, 0);
-  return {rect: [x/w, y/h, dw/w, dh/h].map(v => Number(v.toFixed(8))), png: canvas.toDataURL().split(",")[1]};
+  return {layout: {width: w, height: h, strips}, png: canvas.toDataURL().split(",")[1]};
 }
 
 async function capture(browser, theme, scratch) {
@@ -142,7 +178,8 @@ async function capture(browser, theme, scratch) {
     // Virtual modules stay on the site's origin so fetches and relative imports behave normally.
     await page.route(new URL("physical-stage.js", site).href, route => route.fulfill({
       contentType: "text/javascript",
-      body: `import {createPhysicalStage as original} from "./physical-stage.js?original";
+      body: `export * from "./physical-stage.js?original";
+        import {createPhysicalStage as original} from "./physical-stage.js?original";
         import * as T from "./runtime/Web/vendor/three.js";
         export function createPhysicalStage(renderer, letters, ...args) {
           return (${captureScene.toString()})(renderer, letters, () => original(renderer, letters, ...args), T);
@@ -164,12 +201,12 @@ async function capture(browser, theme, scratch) {
     for (const [aspect, [width, height]] of Object.entries(sizes)) {
       await page.setViewportSize({width, height});
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-      const {rect, png} = await page.evaluate(bakeAtlas, {width, height});
-      const name = `writing-${theme}-${aspect}`;
+      const {layout, png} = await page.evaluate(bakeAtlas, {width, height});
+      const name = `ink-film-${theme}-${aspect}`;
       const input = path.join(scratch, name + ".png");
       await fs.writeFile(input, Buffer.from(png, "base64"));
       execFileSync("cwebp", ["-quiet", "-lossless", "-m", "6", input, "-o", path.join(scratch, name + ".webp")]);
-      layouts[aspect] = rect;
+      layouts[aspect] = layout;
       console.log(name);
     }
     return layouts;
@@ -188,9 +225,9 @@ async function main() {
     } finally {
       await browser.close();
     }
-    const source = "// Crop boxes are normalized to the corresponding full opening poster.\n" +
-      "export const writingLayout = " + JSON.stringify(layout, null, 2) + ";\n";
-    await fs.writeFile(path.join(scratch, "writing-layout.js"), source);
+    const source = "// Each strip is [start frame, poster x, poster y, cell width, cell height, sheet row].\n" +
+      "export const inkFilms = " + JSON.stringify(layout) + ";\n";
+    await fs.writeFile(path.join(scratch, "ink-films.js"), source);
     await fs.mkdir(output, {recursive: true});
     for (const file of await fs.readdir(scratch)) {
       if (!file.endsWith(".png")) await fs.copyFile(path.join(scratch, file), path.join(output, file));

@@ -1,90 +1,139 @@
-import { writingDuration, writingProgress } from "./writing-time.js";
-import { writingLayout } from "./media/preview/writing-layout.js";
+import { writingDuration } from "./writing-time.js";
+import { inkFilms } from "./media/preview/ink-films.js";
 
-const canvas = document.getElementById("opening-writing");
+const panel = document.getElementById("opening-writing");
 const source = document.getElementById("writing-source");
+const showOpening = panel && source && !document.documentElement.hasAttribute("data-custom-face") &&
+  new URLSearchParams(location.search).get("edit") !== "1";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const posterAspect = {wide: 2, desktop: 1.6, square: 960 / 900, portrait: .7, phone: 390 / 844};
-let ink, arrivals, crop, aspect, context, frame = 0, lastLevel = -2;
-let elapsed = 0, startedAt = null;
+const deviceTheme = matchMedia("(prefers-color-scheme: dark)");
+const frameCount = 210, framesPerStrip = 10, duration = writingDuration * 1000;
+let resolveDone;
+export const openingWritingDone = new Promise(resolve => { resolveDone = resolve; });
 
-function seconds() {
-  return Math.min(writingDuration, elapsed + (startedAt === null ? 0 : (performance.now() - startedAt) / 1000));
+const listeners = new AbortController();
+let clock, animations = [], film, activeSource, taken = false, elapsed = 0;
+
+function currentTime() {
+  return Math.min(duration, clock?.currentTime ?? elapsed);
 }
 
-function draw() {
-  cancelAnimationFrame(frame);
-  if (!ink || document.hidden) return;
-  if (motion.matches) elapsed = writingDuration;
-  const progress = writingProgress(seconds());
-  const level = progress === 0 ? -1 : Math.floor(254 * progress);
-  if (level !== lastLevel) {
-    // The atlas contains the final shaded letters and the pen's arrival at each pixel.
-    for (let i = 0; i < arrivals.length; i += 4) {
-      ink.data[i + 3] = arrivals[i] <= level ? 255 : 0;
-    }
-    context.putImageData(ink, 0, 0);
-    lastLevel = level;
-  }
-  if (progress < 1) frame = requestAnimationFrame(draw);
+function cancelAnimations() {
+  elapsed = currentTime();
+  for (const animation of animations) animation.cancel();
+  if (clock) clock.cancel();
+  animations = [];
+  clock = null;
 }
 
 function layout() {
-  if (!crop) return;
-  const {width, height} = canvas.parentElement.getBoundingClientRect();
-  const photoWidth = Math.max(width, height * aspect), photoHeight = photoWidth / aspect;
-  const [x, y, w, h] = crop;
-  Object.assign(canvas.style, {
-    left: ((width - photoWidth) / 2 + x * photoWidth) + "px",
-    top: ((height - photoHeight) / 2 + y * photoHeight) + "px",
-    width: w * photoWidth + "px", height: h * photoHeight + "px",
-  });
+  if (!film) return;
+  const {width, height} = panel.parentElement.getBoundingClientRect();
+  // The photographic poster uses object-fit: cover with a centered crop.
+  const scale = Math.max(width / film.width, height / film.height);
+  panel.style.transform = `translate(-50%, -50%) scale(${scale})`;
 }
 
-function loadInk() {
-  const variant = /writing-(light|dark)-(\w+)\.webp/.exec(source.currentSrc);
-  if (!variant || !source.naturalWidth || !canvas.isConnected) return;
-  const [, theme, size] = variant;
-  const w = source.naturalWidth, h = source.naturalHeight / 2;
-  const buffer = document.createElement("canvas");
-  buffer.width = w; buffer.height = h * 2;
-  const reader = buffer.getContext("2d", {willReadFrequently: true});
-  if (!reader) return;
-  reader.drawImage(source, 0, 0);
-  ink = reader.getImageData(0, 0, w, h);
-  arrivals = reader.getImageData(0, h, w, h).data;
-  canvas.width = w; canvas.height = h;
-  crop = writingLayout[theme][size];
-  aspect = posterAspect[size];
-  lastLevel = -2;
+function setPlayback() {
+  if (!clock) return;
+  if (motion.matches) {
+    for (const animation of [...animations, clock]) animation.finish();
+  } else {
+    for (const animation of [...animations, clock]) {
+      if (document.hidden) animation.pause();
+      else if (animation.playState === "paused") animation.play();
+    }
+  }
+}
+
+async function loadFilm() {
+  const url = source.currentSrc;
+  const variant = /ink-film-(light|dark)-(\w+)\.webp/.exec(url);
+  if (!variant || !source.naturalWidth) return;
+  try { await source.decode(); } catch {
+    if (source.currentSrc === url) resolveDone();
+    return;
+  }
+  if (taken || source.currentSrc !== url || activeSource === url || !panel.isConnected) return;
+  cancelAnimations();
+  activeSource = url;
+  film = inkFilms[variant[1]][variant[2]];
+  panel.style.width = film.width + "px";
+  panel.style.height = film.height + "px";
   layout();
-  if (!document.hidden) startedAt ??= performance.now();
-  draw();
+  const nodes = document.createDocumentFragment();
+  const tracks = [];
+  for (const [start, x, y, width, height, row] of film.strips) {
+    const clip = document.createElement("div");
+    Object.assign(clip.style, {
+      position: "absolute", overflow: "hidden", left: x + "px", top: y + "px",
+      width: width + "px", height: height + "px",
+    });
+    const strip = document.createElement("div");
+    Object.assign(strip.style, {
+      width: width * (framesPerStrip + 1) + "px", height: "100%", willChange: "transform",
+      backgroundImage: `url("${url}")`, backgroundPosition: `0 -${row}px`, backgroundRepeat: "no-repeat",
+    });
+    clip.append(strip);
+    nodes.append(clip);
+    tracks.push({strip, width, start});
+  }
+  panel.replaceChildren(nodes);
+  const origin = document.timeline.currentTime - elapsed;
+  for (const {strip, width, start} of tracks) {
+    // Only transforms change during playback. Every strip is rasterized once.
+    const animation = strip.animate(
+      [{transform: "translate3d(0,0,0)"}, {transform: `translate3d(-${width * framesPerStrip}px,0,0)`}],
+      {delay: duration * start / frameCount, duration: duration * framesPerStrip / frameCount,
+       fill: "both", easing: `steps(${framesPerStrip}, end)`}
+    );
+    animation.startTime = origin;
+    animations.push(animation);
+  }
+  clock = panel.animate([{}, {}], {duration, fill: "both"});
+  clock.startTime = origin;
+  clock.finished.then(resolveDone, () => {}); // Resizing can replace the current clock.
+  setPlayback();
 }
 
-function visibilityChanged() {
-  elapsed = seconds();
-  startedAt = !document.hidden && ink ? performance.now() : null;
-  draw();
+function useSwitch(event) {
+  if (event.target.closest?.("#pull-switch")) resolveDone();
+}
+
+export async function waitForOpeningWriting() {
+  // A live player is ready. Finish an already downloaded film, or let the
+  // live lettering begin immediately if the film is still in transit.
+  if (!clock && showOpening && !motion.matches && source.complete && source.naturalWidth) await loadFilm();
+  if (!clock) resolveDone();
+  return openingWritingDone;
 }
 
 export function takeOpeningTime() {
-  cancelAnimationFrame(frame);
-  source?.removeEventListener("load", loadInk);
-  window.removeEventListener("resize", layout);
-  document.removeEventListener("visibilitychange", visibilityChanged);
-  motion.removeEventListener("change", draw);
-  ink = arrivals = null;
-  return seconds();
+  taken = true;
+  listeners.abort();
+  cancelAnimations();
+  return elapsed / 1000;
 }
 
-if (canvas && source && !document.documentElement.hasAttribute("data-custom-face")) {
-  context = canvas.getContext("2d");
-  if (context) {
-    source.addEventListener("load", loadInk);
-    window.addEventListener("resize", layout);
-    document.addEventListener("visibilitychange", visibilityChanged);
-    motion.addEventListener("change", draw);
-    if (source.complete) loadInk();
+if (!showOpening) {
+  resolveDone();
+} else {
+  const options = {signal: listeners.signal};
+  source.addEventListener("load", loadFilm, options);
+  source.addEventListener("error", () => resolveDone(), options);
+  window.addEventListener("resize", layout, options);
+  document.addEventListener("visibilitychange", setPlayback, options);
+  motion.addEventListener("change", () => {
+    if (motion.matches) { elapsed = duration; resolveDone(); }
+    setPlayback();
+  }, options);
+  for (const event of ["pointerdown", "keydown", "click"]) {
+    document.addEventListener(event, useSwitch, {...options, capture: true});
   }
+  document.addEventListener("stagethemechange", () => {
+    if ((document.documentElement.dataset.stageTheme === "dark") !== deviceTheme.matches) resolveDone();
+  }, options);
+  if (motion.matches) { elapsed = duration; resolveDone(); }
+  if (source.complete && source.naturalWidth) loadFilm();
+  else if (source.complete && source.currentSrc) resolveDone();
 }
