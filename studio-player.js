@@ -43,9 +43,12 @@ function measurePortrait(parts, projection) {
   };
 }
 
-export async function createStudioPlayer(host, initialRecipe, {active = true, stageSettings = {}} = {}) {
+export async function createStudioPlayer(host, initialRecipe, {active = true, stageSettings = {}, catalog} = {}) {
   const [manifest, fields, palette, actions, idle] = await Promise.all([
-    ...["manifest.json", "LumaControls.json", "LumaPalette.json", "Actions.json"].map(file => json(new URL(file, root))),
+    json(new URL("manifest.json", root)),
+    catalog?.fields ?? json(new URL("LumaControls.json", root)),
+    catalog?.palette ?? json(new URL("LumaPalette.json", root)),
+    json(new URL("Actions.json", root)),
     loadTrack(new URL("stages/headAndHands-idle.json.gz", root)),
   ]);
   const lib = manifest.libraries;

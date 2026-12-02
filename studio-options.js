@@ -45,7 +45,7 @@ function describe(field, palette) {
   };
 }
 
-function makeEditor(controls, palette) {
+export function createStudioOptions(controls, palette) {
   const fields = [
     { id: "skin", section: "Skin", label: "Skin tone", initial: 12, type: "color",
       options: palette.skin.map((samples, value) => ({
@@ -142,17 +142,4 @@ function makeEditor(controls, palette) {
     return { id, label, fields: ordered.map(field => ({ ...field, primary: primary.includes(field.id) })) };
   });
   return { groups: sections, read, edit, visible, randomize };
-}
-
-let catalog;
-export function loadStudioOptions() {
-  async function json(name) {
-    const response = await fetch(new URL("./runtime/WebAssets/" + name + ".json", import.meta.url));
-    if (!response.ok) throw Error("Could not load studio options");
-    return response.json();
-  }
-  catalog ??= Promise.all([json("LumaControls"), json("LumaPalette")])
-    .then(([controls, palette]) => makeEditor(controls, palette))
-    .catch(error => { catalog = undefined; throw error; });
-  return catalog;
 }

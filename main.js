@@ -1,6 +1,7 @@
 import { bindStageControls, readStageOverrides } from "./stage-controls.js";
 import { validate } from "./runtime/Web/appearance.js";
-import { loadStudioOptions } from "./studio-options.js";
+import { createStudioOptions } from "./studio-options.js";
+import { json } from "./runtime/Web/packets.js";
 import { createExpressionPicker } from "./expression-picker.js";
 
 const $ = selector => document.querySelector(selector);
@@ -108,14 +109,11 @@ function useRecipe(value) {
 }
 function loadConfig() {
   configRequest ??= Promise.all([
-    fetch(new URL("media/looks.json", document.baseURI)).then(r => {
-      if (!r.ok) throw Error("Missing studio looks");
-      return r.json();
-    }), loadStudioOptions(), fetch("./default-face.json").then(r=>r.json()),
-    fetch("./runtime/WebAssets/LumaControls.json").then(r=>r.json()),
-    fetch("./runtime/WebAssets/LumaPalette.json").then(r=>r.json()),
-  ]).then(([catalog, editor, bundled, fields, palette]) => {
-    looks = catalog; options = editor;
+    json("./media/looks.json"), json("./default-face.json"),
+    json("./runtime/WebAssets/LumaControls.json"), json("./runtime/WebAssets/LumaPalette.json"),
+  ]).then(([catalog, bundled, fields, palette]) => {
+    looks = catalog;
+    options = createStudioOptions(fields, palette);
     buildTabs();
     let initial = cleanRecipe(bundled,fields,palette);
     try {
@@ -124,6 +122,7 @@ function loadConfig() {
     } catch {}
     useRecipe(initial);
     if (custom) setPerformanceOptions();
+    return {fields, palette};
   }).catch(error => {
     configRequest = null;
     message("The studio controls couldn’t load.", true);
@@ -133,14 +132,12 @@ function loadConfig() {
 }
 
 async function ensurePlayer() {
-  await loadConfig();
   if (player) return player;
   if (!playerRequest) {
-    const starting = recipe;
-    const stageSettings = readStageOverrides();
-    playerRequest = import("./studio-player.js").then(({createStudioPlayer}) =>
-      createStudioPlayer(host, starting, {active:false, stageSettings})
-    ).then(value => {
+    playerRequest = Promise.all([loadConfig(), import("./studio-player.js")]).then(async ([catalog, {createStudioPlayer}]) => {
+      const starting = recipe;
+      const stageSettings = readStageOverrides();
+      const value = await createStudioPlayer(host, starting, {active: false, stageSettings, catalog});
       bindStageControls(value, stageSettings);
       player = value;
       liveTarget = starting;

@@ -7,7 +7,7 @@ export async function json(url) {
 export class PacketStore {
   constructor(root) {
     this.root = root;
-    this.portraitPack = fetch(new URL("portrait.pack", root)).then(async response => {
+    this.portraitPack = fetch(new URL("portrait-v2.pack", root)).then(async response => {
       if (!response.ok) return null;
       const bytes = await response.arrayBuffer();
       const start = 4 + new DataView(bytes).getUint32(0, true);
@@ -39,6 +39,22 @@ export class PacketStore {
     const data = await new Response(
       response.body.pipeThrough(new DecompressionStream("gzip")),
     ).arrayBuffer();
+    if (range) {
+      // Restore the interleaved vertex records before handing byte views to the kit.
+      const bytes = new Uint8Array(data);
+      for (const [offset, length, stride, delta] of range[2]) {
+        const planes = bytes.slice(offset, offset + length);
+        let source = 0;
+        for (let lane = 0; lane < stride; lane++) {
+          let previous = 0;
+          for (let i = offset + lane; i < offset + length; i += stride) {
+            const value = planes[source++];
+            previous = delta ? (previous + value) & 255 : value;
+            bytes[i] = previous;
+          }
+        }
+      }
+    }
     const length = new DataView(data).getUint32(0, true);
     const base = 4 + Math.ceil(length / 4) * 4;
     return JSON.parse(
