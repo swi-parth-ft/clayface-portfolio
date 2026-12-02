@@ -1,6 +1,7 @@
 import * as T from "./runtime/Web/vendor/three.js";
 import { createStageSet } from "./stage-set.js";
 import { createStageMaterials } from "./stage-materials.js";
+import { stageViewHeight } from "./stage-framing.js";
 
 export { loadStageReflections } from "./stage-reflections.js";
 
@@ -293,7 +294,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       }
       lastBounds = bounds; currentWidth = w; currentHeight = h;
       // Leave room for the full sticker and its border in portrait.
-      const aspect = w/h, viewHeight = Math.max(4.35, 3.4/aspect);
+      const aspect = w/h, viewHeight = stageViewHeight(aspect);
       camera.aspect = aspect;
       camera.fov = T.MathUtils.radToDeg(2*Math.atan(viewHeight/(2*camera.position.length())));
       camera.updateProjectionMatrix();

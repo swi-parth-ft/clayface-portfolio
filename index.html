@@ -6,10 +6,31 @@
     body { margin: 0; }
     html[data-boot] #page { visibility: hidden; }
     html[data-boot] .studio-inspector { display: none; }
-    #opening-scene { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-    #opening-scene picture { position: absolute; inset: 0; }
-    #opening-writing { position: absolute; left: 50%; top: 50%; pointer-events: none; }
-    #opening-scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #opening-scene {
+      position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none;
+      --poster-aspect: calc(390 / 844);
+      --stage-unit: min(calc(100vw / 3.4), calc(100dvh / 4.35));
+      --photo-height: calc(var(--stage-unit) * max(4.35, 3.4 / var(--poster-aspect)));
+      --photo-width: calc(var(--photo-height) * var(--poster-aspect));
+    }
+    @media (min-aspect-ratio: 57/100) { #opening-scene { --poster-aspect: .7; } }
+    @media (min-aspect-ratio: 86/100) { #opening-scene { --poster-aspect: calc(960 / 900); } }
+    @media (min-aspect-ratio: 13/10) { #opening-scene { --poster-aspect: 1.6; } }
+    @media (min-aspect-ratio: 18/10) { #opening-scene { --poster-aspect: 2; } }
+    #opening-scene picture, #opening-scene::before {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    }
+    #opening-scene picture { width: var(--photo-width); height: var(--photo-height); }
+    #opening-scene img { width: 100%; height: 100%; display: block; }
+    /* Continue the outermost wall and floor pixels beyond the photographed area. */
+    #opening-scene::before {
+      content: ""; box-sizing: border-box; pointer-events: none;
+      width: max(100%, var(--photo-width)); height: max(100%, var(--photo-height));
+      border-style: solid; border-color: transparent;
+      border-width: max(0px, calc((100dvh - var(--photo-height)) / 2)) max(0px, calc((100vw - var(--photo-width)) / 2));
+      border-image-source: var(--opening-edge, none); border-image-slice: 1; border-image-repeat: stretch;
+    }
+    #opening-writing { display: block; position: absolute; visibility: hidden; pointer-events: none; mask-size: 100% 100%; mask-repeat: no-repeat; }
     html[data-custom-face] #opening-scene { display: none; }
     @media (prefers-color-scheme:dark) { body { background: #080a0d; } }
   </style>
@@ -17,19 +38,19 @@
 {
   "imports": {
     "./studio-player.js": "./studio-player.js?v=smooth-playback-2",
-    "./physical-stage.js": "./physical-stage.js?v=smooth-playback-2",
+    "./physical-stage.js": "./physical-stage.js?v=continuous-ink-3",
     "./stage-materials.js": "./stage-materials.js?v=smooth-playback-2",
     "./stage-set.js": "./stage-set.js?v=written-intro-1",
     "./wall-engraving.js": "./wall-engraving.js?v=written-intro-1",
     "./sticker-entrance.js": "./sticker-entrance.js?v=written-intro-1",
-    "./opening-greeting.js": "./opening-greeting.js?v=smooth-playback-2",
+    "./opening-greeting.js": "./opening-greeting.js?v=continuous-ink-3",
     "./greeting.js": "./greeting.js?v=written-intro-1"
   }
 }
   </script>
   <link rel="modulepreload" href="./writing-time.js" fetchpriority="high">
-  <link rel="modulepreload" href="./media/preview/ink-films.js" fetchpriority="high">
-  <script type="module" src="./opening-greeting.js?v=smooth-playback-2" fetchpriority="high"></script>
+  <link rel="modulepreload" href="./media/preview/title-films.js" fetchpriority="high">
+  <script type="module" src="./opening-greeting.js?v=continuous-ink-3" fetchpriority="high"></script>
   <noscript><style>
     #page > h1 {
       visibility: visible; position: fixed; z-index: 3; inset: 68% 0 auto;
@@ -78,19 +99,7 @@
     <source media="(min-aspect-ratio: 57/100)" srcset="./media/preview/light-portrait.webp?v=9143492afb8f">
     <img src="./media/preview/light-phone.webp?v=9143492afb8f" fetchpriority="high" alt="">
   </picture>
-    <picture hidden>
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 18/10)" srcset="./media/preview/ink-film-dark-wide.webp">
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 13/10)" srcset="./media/preview/ink-film-dark-desktop.webp">
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 86/100)" srcset="./media/preview/ink-film-dark-square.webp">
-    <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 57/100)" srcset="./media/preview/ink-film-dark-portrait.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="./media/preview/ink-film-dark-phone.webp">
-    <source media="(min-aspect-ratio: 18/10)" srcset="./media/preview/ink-film-light-wide.webp">
-    <source media="(min-aspect-ratio: 13/10)" srcset="./media/preview/ink-film-light-desktop.webp">
-    <source media="(min-aspect-ratio: 86/100)" srcset="./media/preview/ink-film-light-square.webp">
-    <source media="(min-aspect-ratio: 57/100)" srcset="./media/preview/ink-film-light-portrait.webp">
-    <img id="writing-source" src="./media/preview/ink-film-light-phone.webp" fetchpriority="high" alt="">
-  </picture>
-    <div id="opening-writing" aria-hidden="true"></div>
+    <video id="opening-writing" muted playsinline preload="auto" aria-hidden="true"></video>
   </div>
 <main id="page"><h1 class="visually-hidden">hello, I'm Parth</h1>
     <p class="visually-hidden">iOS Developer</p>
@@ -181,10 +190,10 @@
   </aside>
 </main><dialog id="editor" aria-labelledby="studio-heading"></dialog>
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/portrait-v2.pack">
-<link rel="modulepreload" href="./main.js?v=smooth-playback-2">
+<link rel="modulepreload" href="./main.js?v=continuous-ink-3">
 <link rel="modulepreload" href="./studio-player.js?v=smooth-playback-2">
 <link rel="modulepreload" href="./runtime/Web/vendor/three.js">
-<link rel="modulepreload" href="./physical-stage.js?v=smooth-playback-2">
+<link rel="modulepreload" href="./physical-stage.js?v=continuous-ink-3">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaEyeDetail.png">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetail.png">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetailFair.png">
@@ -209,7 +218,7 @@
       document.head.append(link);
     }))).then(() => {
       document.documentElement.removeAttribute("data-boot");
-      return import("./main.js?v=smooth-playback-2");
+      return import("./main.js?v=continuous-ink-3");
     });
 </script>
 </body></html>
