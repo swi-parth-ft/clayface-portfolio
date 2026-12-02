@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>parth.ant</title><link rel="icon" href="data:,"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="stage-controls.css"><script type="module" src="./main.js"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" href="./runtime/WebAssets/portrait.pack" as="fetch" crossorigin><link rel="modulepreload" href="./studio-player.js"><title>parth.ant</title><link rel="icon" href="data:,"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="stage-controls.css"><script type="module" src="./main.js"></script></head><body>
 <main id="page"><h1 class="visually-hidden">hello, I'm Parth</h1>
     <p class="visually-hidden">iOS Developer</p>
     <section class="studio-section" id="characters" aria-labelledby="studio-heading">
@@ -20,6 +20,7 @@
               <button id="reset-camera" class="scene-button" type="button" title="Reset rotation" aria-label="Reset rotation" hidden>↺</button>
             </div>
             <div class="scene-frame">
+              <span class="portrait-loading" role="status">Loading 3D portrait…</span>
               <div id="live-stage" aria-label="Interactive 3D head"></div>
               <img id="studio-portrait" hidden alt="" width="640" height="640" loading="lazy">
             </div>

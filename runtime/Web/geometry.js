@@ -202,7 +202,7 @@ export async function loadTextures(root, store, lib) {
     img("LumaFaceDetail.png"),
     img("LumaFaceDetailFair.png"),
     raw(lib.LumaIrisPalette.pigment, 1024, 512, 8, true),
-    raw(lib.LumaIrisPalette.deltas, 1280, 1792, 16, false),
+    raw({$ref: "iris-deltas-rgba8"}, 1280, 1792, 8, false),
   ]);
   const light = await store.get(lib.LumaClosedLids.light),
     lidMap = new T.DataTexture(light, 512, 128, T.RedFormat);

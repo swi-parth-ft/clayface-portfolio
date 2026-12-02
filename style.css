@@ -56,3 +56,13 @@ body { background:var(--stage-bg); }
 }
 .wall-sticker-links a:focus-visible { outline: 3px solid #558aff; outline-offset: 3px; }
 #editor .wall-sticker-links { display: none; }
+
+.portrait-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--stage-ink);
+}
+.studio-scene[data-live] .portrait-loading,
+.studio-scene:has(#retry-studio:not([hidden])) .portrait-loading { display: none; }

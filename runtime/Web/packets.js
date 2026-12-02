@@ -7,6 +7,13 @@ export async function json(url) {
 export class PacketStore {
   constructor(root) {
     this.root = root;
+    this.portraitPack = fetch(new URL("portrait.pack", root)).then(async response => {
+      if (!response.ok) return null;
+      const bytes = await response.arrayBuffer();
+      const start = 4 + new DataView(bytes).getUint32(0, true);
+      const index = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, start - 4)));
+      return {bytes, start, index};
+    }).catch(() => null);
     this.cache = new Map();
   }
   get(entry) {
@@ -23,7 +30,11 @@ export class PacketStore {
   }
   async load(key) {
     const url = new URL("chunks/" + key + ".cf", this.root);
-    const response = await fetch(url);
+    const pack = await this.portraitPack;
+    const range = pack?.index[key];
+    const response = range
+      ? new Response(new Uint8Array(pack.bytes, pack.start + range[0], range[1]))
+      : await fetch(url);
     if (!response.ok) throw Error("Missing Clayfaces asset " + key);
     const data = await new Response(
       response.body.pipeThrough(new DecompressionStream("gzip")),

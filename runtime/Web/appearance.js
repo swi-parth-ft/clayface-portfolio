@@ -62,13 +62,16 @@ function faceRig(part, extra = {}) {
 }
 async function applySkin(store, blob, colors, skin, shade, lighting) {
   if (skin === 12 && shade === 0) return;
-  const d = view(await store.get(blob)),
+  // The bundled portrait uses just four rows of the full skin palette.
+  const compact = skin === 6 && shade === .12;
+  const rows = [45, 46, 87, 53];
+  const d = view(await store.get(compact ? {$ref: "portfolio-skin"} : blob)),
     n = d.getUint32(12, true),
     steps = d.getUint32(20, true);
   const row = ((shade + 1) / 2) * (steps - 1),
     start = 24 + n * 4;
   const sample = (tone, s, i, c) =>
-    half[d.getUint16(start + ((tone * steps + s) * n + i) * 6 + 2 * c, true)];
+    half[d.getUint16(start + ((compact ? rows.indexOf(tone * steps + s) : tone * steps + s) * n + i) * 6 + 2 * c, true)];
   for (let i = 0; i < n; i++) {
     const idx = d.getUint32(24 + i * 4, true) * 4;
     for (let c = 0; c < 3; c++) {
