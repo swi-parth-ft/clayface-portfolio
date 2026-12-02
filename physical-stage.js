@@ -1,7 +1,7 @@
 import * as T from "./runtime/Web/vendor/three.js";
 import { createStageSet } from "./stage-set.js";
 import { createStageMaterials } from "./stage-materials.js";
-import { stageViewHeight } from "./stage-framing.js";
+import { stageViewHeight, cornerLayout } from "./stage-framing.js";
 
 export { loadStageReflections } from "./stage-reflections.js";
 
@@ -123,7 +123,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
 
   function positionCord() {
     if (!currentWidth || !currentHeight) return;
-    const left = T.MathUtils.clamp(currentWidth * .062, 46, 64);
+    const left = cornerLayout(currentWidth, currentHeight).cordX;
     // Intersect the top-left screen ray with a plane in front of the character.
     // The rig is world-vertical, and physics units project to roughly one CSS pixel.
     cordPoint.set(2 * left / currentWidth - 1, 1, 0).unproject(camera).sub(camera.position);
@@ -211,11 +211,11 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     }
   }
 
-  function setSpotlightMode(enabled) {
+  function setSpotlightMode(enabled, ignite = true) {
     if (spotlightMode === enabled) return;
     spotlightMode = enabled;
     applyTextColor();
-    entrance.setTheme(enabled);
+    entrance.setTheme(enabled, ignite);
     set.setTheme(enabled, lightSettings);
     scene.background = enabled ? darkBackground : whiteBackground;
     letters.material.envMap = enabled ? (probeReady ? cube.texture : reflections.dark) : reflections.light;
@@ -265,14 +265,14 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       const initial = spotlightMode;
       let programs;
       try {
-        setSpotlightMode(!initial);
+        setSpotlightMode(!initial, false);
         programs = renderer.compileAsync(scene, camera);
-      } finally { setSpotlightMode(initial); }
+      } finally { setSpotlightMode(initial, false); }
       await programs;
       const current = spotlightMode;
       const scissor = renderer.getScissor(new T.Vector4()), clipping = renderer.getScissorTest();
       try {
-        setSpotlightMode(!current);
+        setSpotlightMode(!current, false);
         lighting.update(orbit, camera, spotlightMode);
         lighting.update(entrance.hand, camera, spotlightMode);
         renderer.setRenderTarget(null);
@@ -282,7 +282,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
       } finally {
         renderer.setScissor(scissor);
         renderer.setScissorTest(clipping);
-        setSpotlightMode(current);
+        setSpotlightMode(current, false);
         lighting.update(orbit, camera, current);
         lighting.update(entrance.hand, camera, current);
       }
@@ -332,6 +332,7 @@ export function createPhysicalStage(renderer, letters, orbit, reference, toViewe
     },
     render(seconds, stickersMoving) {
       if (orbit.parent !== performance) performance.add(orbit);
+      entrance.updateSignLight();
       renderer.shadowMap.enabled = true;
       lighting.update(orbit, camera, spotlightMode);
       lighting.update(entrance.hand, camera, spotlightMode);

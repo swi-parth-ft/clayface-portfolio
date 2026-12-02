@@ -37,20 +37,23 @@
   <script type="importmap">
 {
   "imports": {
-    "./studio-player.js": "./studio-player.js?v=smooth-playback-2",
-    "./physical-stage.js": "./physical-stage.js?v=continuous-ink-3",
+    "./studio-player.js": "./studio-player.js?v=linear-entry-1",
+    "./physical-stage.js": "./physical-stage.js?v=linear-entry-1",
     "./stage-materials.js": "./stage-materials.js?v=smooth-playback-2",
     "./stage-set.js": "./stage-set.js?v=written-intro-1",
-    "./wall-engraving.js": "./wall-engraving.js?v=written-intro-1",
-    "./sticker-entrance.js": "./sticker-entrance.js?v=written-intro-1",
-    "./opening-greeting.js": "./opening-greeting.js?v=continuous-ink-3",
+    "./wall-engraving.js": "./wall-engraving.js?v=tube-start-1",
+    "./sticker-entrance.js": "./sticker-entrance.js?v=tube-start-1",
+    "./opening-greeting.js": "./opening-greeting.js?v=linear-entry-1",
+    "./stage-framing.js": "./stage-framing.js?v=stage-anchors-1",
+    "./opening-layout.js": "./opening-layout.js?v=stage-anchors-1",
+    "./writing-time.js": "./writing-time.js?v=linear-1",
     "./greeting.js": "./greeting.js?v=written-intro-1"
   }
 }
   </script>
-  <link rel="modulepreload" href="./writing-time.js" fetchpriority="high">
+  <link rel="modulepreload" href="./writing-time.js?v=linear-1" fetchpriority="high">
   <link rel="modulepreload" href="./media/preview/title-films.js" fetchpriority="high">
-  <script type="module" src="./opening-greeting.js?v=continuous-ink-3" fetchpriority="high"></script>
+  <script type="module" src="./opening-greeting.js?v=linear-entry-1" fetchpriority="high"></script>
   <noscript><style>
     #page > h1 {
       visibility: visible; position: fixed; z-index: 3; inset: 68% 0 auto;
@@ -190,10 +193,10 @@
   </aside>
 </main><dialog id="editor" aria-labelledby="studio-heading"></dialog>
 <link rel="preload" as="fetch" crossorigin href="./runtime/WebAssets/portrait-v2.pack">
-<link rel="modulepreload" href="./main.js?v=continuous-ink-3">
-<link rel="modulepreload" href="./studio-player.js?v=smooth-playback-2">
+<link rel="modulepreload" href="./main.js?v=linear-entry-1">
+<link rel="modulepreload" href="./studio-player.js?v=linear-entry-1">
 <link rel="modulepreload" href="./runtime/Web/vendor/three.js">
-<link rel="modulepreload" href="./physical-stage.js?v=continuous-ink-3">
+<link rel="modulepreload" href="./physical-stage.js?v=linear-entry-1">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaEyeDetail.png">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetail.png">
 <link rel="preload" as="image" crossorigin href="./runtime/WebAssets/LumaFaceDetailFair.png">
@@ -218,7 +221,7 @@
       document.head.append(link);
     }))).then(() => {
       document.documentElement.removeAttribute("data-boot");
-      return import("./main.js?v=continuous-ink-3");
+      return import("./main.js?v=linear-entry-1");
     });
 </script>
 </body></html>

@@ -3,7 +3,7 @@ import { validate } from "./runtime/Web/appearance.js";
 import { createStudioOptions } from "./studio-options.js";
 import { json } from "./runtime/Web/packets.js";
 import { createExpressionPicker } from "./expression-picker.js";
-import { waitForOpeningWriting, takeOpeningTime } from "./opening-greeting.js";
+import { waitForOpeningWriting, takeOpeningTime, revealLiveStage } from "./opening-greeting.js";
 
 const $ = selector => document.querySelector(selector);
 const section = $("#characters");
@@ -182,7 +182,7 @@ async function showRecipe() {
     await liveUpdate;
     if (revision !== appearanceRevision) return;
     scene.setAttribute("data-live", "");
-    document.querySelector("#opening-scene")?.remove();
+    revealLiveStage();
     $("#rotate-hint").hidden = false;
     $("#reset-camera").hidden = false;
     message();

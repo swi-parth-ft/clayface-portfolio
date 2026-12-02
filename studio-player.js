@@ -104,6 +104,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
   let performanceTrack = null, actionRevision = 0, pending = null, applying = null;
   let dead = false, running = false, raf = 0, lastFrame, dirty = true;
   let elapsed = 0, startedAt = performance.now();
+  let openingPoseStart = -Infinity;
   let yaw = 0, pitch = 0, drag = null;
   // Coordinates are screen-relative: positive x looks right, positive y looks up.
   const gazeTarget = new T.Vector2(), gaze = new T.Vector2();
@@ -244,6 +245,21 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     return canvas;
   }
 
+  function openingIdle(frame, time) {
+    const blend = T.MathUtils.smoothstep(time - openingPoseStart, 0, .32);
+    if (blend === 1) return frame;
+    // The photographed face is neutral. Ease into the recorded camera, facial
+    // expression and breathing pose together as the first live frames appear.
+    const rotation = new T.Quaternion().slerp(new T.Quaternion().fromArray(frame.rotation), blend);
+    const firstProjection = idle.frames[0].projection;
+    return {
+      rotation: rotation.toArray(),
+      projection: (frame.projection ?? firstProjection).map((value, i) => T.MathUtils.lerp(firstProjection[i], value, blend)),
+      weights: Object.fromEntries(Object.entries(frame.weights).map(([key, value]) => [key, value * blend])),
+      breath: (frame.breath ?? 0) * blend,
+    };
+  }
+
   function tick() {
     raf = 0;
     if (!running || dead) return;
@@ -280,7 +296,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
       dirty = true;
     }
     lastGazeTime = t;
-    frame ??= motion.matches ? neutral : idle.frames[Math.floor((t % idle.duration) * idle.fps)];
+    frame ??= motion.matches ? neutral : openingIdle(idle.frames[Math.floor((t % idle.duration) * idle.fps)], t);
     if (frame !== lastFrame || dirty || drawSettings || drawSwitch || animateEntrance) render(frame);
     schedule();
   }
@@ -346,6 +362,7 @@ export async function createStudioPlayer(host, initialRecipe, {active = true, st
     if (value && takeOpeningTime) {
       // Render the matching ink before main.js uncovers the live canvas.
       elapsed = takeOpeningTime();
+      openingPoseStart = elapsed;
       takeOpeningTime = null;
       render(lastFrame ?? neutral);
     }

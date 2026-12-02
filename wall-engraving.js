@@ -1,4 +1,12 @@
 import * as T from "./runtime/Web/vendor/three.js";
+import { cornerLayout } from "./stage-framing.js";
+
+// Milliseconds and relative output for two starter strikes, then a sustained arc.
+const ignition = [
+  [0, 0], [55, .003], [80, .36], [145, .42], [180, .008],
+  [275, .008], [310, .76], [385, .79], [425, .025],
+  [500, .025], [575, .86], [790, 1],
+];
 
 export function createWallEngraving(wall, geometry, spill) {
   // Replace the backdrop's upper quad with four faces surrounding the carved surface.
@@ -43,7 +51,7 @@ export function createWallEngraving(wall, geometry, spill) {
   // drives the short-range light scattered onto the adjoining plaster.
   const lampColor = new T.Color(0xffffff);
   const lamp = {
-    engravingOn: {value: 0}, engravingOrigin: {value: new T.Vector3(0, 0, 1)},
+    engravingOn: {value: 0}, engravingPower: {value: 0}, engravingOrigin: {value: new T.Vector3(0, 0, 1)},
     engravingSpill: {value: spill}, engravingTint: {value: lampColor},
     engravingPlaster: {value: new T.Color(0x73777b)},
   };
@@ -63,6 +71,7 @@ export function createWallEngraving(wall, geometry, spill) {
     `);
     shader.fragmentShader = `
       uniform float engravingOn;
+      uniform float engravingPower;
       uniform sampler2D engravingSpill;
       uniform vec3 engravingTint;
       uniform vec3 engravingPlaster;
@@ -76,7 +85,7 @@ export function createWallEngraving(wall, geometry, spill) {
       if (engravingOn > 0.) {
         float liner = smoothstep(.22, .80, grooveDepth);
         float spillLight = texture2D(engravingSpill, glowUV).r;
-        totalEmissiveRadiance += engravingTint * (2.5 * liner + .18 * spillLight);
+        totalEmissiveRadiance += engravingTint * (engravingPower * (2.5 * liner + .18 * spillLight));
       }
     `);
   }
@@ -91,19 +100,43 @@ export function createWallEngraving(wall, geometry, spill) {
     return light;
   });
   const wallPoint = new T.Vector3();
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let ignitionStart = null, nextStrike = 1;
+  function setPower(power) {
+    lamp.engravingPower.value = power;
+    for (const light of lamps) light.intensity = power * .018 * lamp.engravingOrigin.value.z ** 2;
+  }
+  function updateLight() {
+    if (ignitionStart === null) return;
+    const age = performance.now() - ignitionStart;
+    if (reducedMotion.matches || age >= ignition.at(-1)[0]) {
+      ignitionStart = null;
+      setPower(1);
+      return;
+    }
+    while (age > ignition[nextStrike][0]) nextStrike++;
+    const [start, from] = ignition[nextStrike - 1], [end, to] = ignition[nextStrike];
+    setPower(T.MathUtils.lerp(from, to, T.MathUtils.smoothstep(age, start, end)));
+  }
   return {
-    setPaint(dark) {
+    updateLight,
+    setPaint(dark, switching) {
       lamp.engravingOn.value = Number(dark);
-      for (const light of lamps) light.intensity = Number(dark) * .018 * lamp.engravingOrigin.value.z ** 2;
+      // Previewing the alternate material during shader warmup leaves an
+      // in-flight switch on its original clock.
+      if (switching) {
+        ignitionStart = dark && !reducedMotion.matches ? performance.now() : null;
+        nextStrike = 1;
+      }
+      if (dark && ignitionStart !== null) updateLight();
+      else setPower(Number(dark));
       paint.color.fromBufferAttribute(wall.geometry.getAttribute("color"), 0);
       paint.emissive.copy(wall.material.emissive);
       finish.color.copy(paint.color);
       finish.emissive.copy(paint.emissive);
     },
     layout(camera, width, height) {
-      const pixels = Math.min(width * .45, T.MathUtils.clamp(width * .22, 140, 280));
-      const right = width - T.MathUtils.clamp(width * .06, 16, 88);
-      const y = T.MathUtils.clamp(height * .13, 26, 100);
+      const { signWidth: pixels, signRight: right, signY: y } = cornerLayout(width, height);
       function pointAt(x) {
         wallPoint.set(2 * x / width - 1, 1 - 2 * y / height, 0).unproject(camera).sub(camera.position);
         return wallPoint.multiplyScalar((wall.position.z - camera.position.z) / wallPoint.z).add(camera.position);
@@ -115,7 +148,7 @@ export function createWallEngraving(wall, geometry, spill) {
       carving.position.set(left - bounds.min.x * scale, edge.y, 0);
       lamp.engravingOrigin.value.set(carving.position.x, carving.position.y, scale);
       for (const light of lamps) {
-        light.intensity = lamp.engravingOn.value * .018 * scale * scale;
+        light.intensity = lamp.engravingPower.value * .018 * scale * scale;
         light.distance = 1.4 * scale;
       }
       const bottom = edge.y + scale * bounds.min.y, top = edge.y + scale * bounds.max.y;

@@ -178,12 +178,12 @@ export async function createStickerEntrance(handReady) {
     return pose;
   }
 
-  function setTheme(useDark) {
+  function setTheme(useDark, ignite = false) {
     dark = useDark;
     if (dark) wall.material.emissive.setHex(0x020405);
     else wall.material.emissive.setRGB(.665, .681, .694);
     updateWall();
-    engraving.setPaint(dark);
+    engraving.setPaint(dark, ignite);
   }
   function getStickerSettings() {
     return {...settings};
@@ -203,6 +203,7 @@ export async function createStickerEntrance(handReady) {
   setStickerSettings(defaultSettings);
   return {
     object, wall, stickers, hand: hand.object, duration, setTheme, update, getStickerSettings, setStickerSettings,
+    updateSignLight: engraving.updateLight,
     resetStickerSettings() { return setStickerSettings(defaultSettings); },
     layout(stageFloorY, floorMaterial, camera, width, height) {
       if (Number.isFinite(stageFloorY)) floorY = stageFloorY;

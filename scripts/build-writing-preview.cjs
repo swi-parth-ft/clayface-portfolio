@@ -14,7 +14,7 @@ const path = require("node:path");
 const site = new URL(process.argv[2] || "http://127.0.0.1:5187/");
 const output = path.resolve(process.argv[3] || path.join(__dirname, "../media/preview"));
 const sizes = {wide: [1536,768], desktop: [1440,900], square: [960,900], portrait: [784,1120], phone: [390,844]};
-const fps = 60, frames = 210;
+const fps = 60;
 
 function captureStage(renderer, letters, makeStage) {
   let pen, camera;
@@ -94,8 +94,10 @@ function captureStage(renderer, letters, makeStage) {
 }
 
 async function encode(page, outputFile) {
+  const frames = Math.round(fps * await page.evaluate(() => window.writingDuration));
   const ffmpeg = spawn("ffmpeg", ["-loglevel","error","-y","-f","image2pipe","-framerate",String(fps),
-    "-vcodec","png","-i","pipe:0","-an","-vf","scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p",
+    "-vcodec","png","-i","pipe:0","-an","-vf",
+    "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709",
     "-c:v","libx264","-preset","fast","-crf","7","-g","30","-colorspace","bt709","-color_primaries","bt709",
     "-color_trc","iec61966-2-1","-color_range","tv",
     // Keep sRGB explicit in both the AVC bitstream and the MP4 colour atom.
@@ -105,8 +107,8 @@ async function encode(page, outputFile) {
   try {
     for (let start = 0; start < frames; start += 10) {
       const images = await page.evaluate(({start, frames}) => Array.from({length:Math.min(10, frames-start)}, (_, i) => {
-        const time = (start + i) / (frames - 1);
-        return window.framePng((1 - Math.cos(Math.PI * time)) / 2);
+        const seconds = window.writingDuration * (start + i) / (frames - 1);
+        return window.renderWritingAt(seconds);
       }), {start, frames});
       for (const image of images) {
         if (!ffmpeg.stdin.write(Buffer.from(image, "base64"))) await once(ffmpeg.stdin, "drain");
@@ -131,6 +133,9 @@ async function capture(browser, theme, scratch) {
       <style>body{margin:0}#live-stage{position:fixed;inset:0}</style><div id="live-stage"></div>
       <script type="module">
         import {createStudioPlayer} from "./studio-player.js";
+        import {writingDuration, writingProgress} from "./writing-time.js";
+        window.writingDuration = writingDuration;
+        window.renderWritingAt = seconds => window.framePng(writingProgress(seconds));
         const face = await fetch("./default-face.json").then(r=>r.json());
         await createStudioPlayer(document.querySelector("#live-stage"), face, {active:false});
         document.body.dataset.ready = "true";

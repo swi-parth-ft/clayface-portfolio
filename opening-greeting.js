@@ -13,6 +13,7 @@ let resolveDone;
 export const openingWritingDone = new Promise(resolve => { resolveDone = resolve; });
 let film, selected = "", resumeAt = 0, readyScene = false, taken = false;
 let seekPending = false, seekRequest, blobURL;
+let themeChangedDuringOpening = false;
 
 function elapsed() {
   if (!showOpening) return 0;
@@ -43,7 +44,7 @@ async function selectFilm(forceSeek = false) {
   const theme = document.documentElement.dataset.stageTheme || (deviceTheme.matches ? "dark" : "light");
   const key = theme + "-" + size;
   film = titleFilms[theme][size];
-  layoutOpeningStage(video, film);
+  layoutOpeningStage(video, film, size);
   if (key === selected && forceSeek !== true) return;
   resumeAt = elapsed();
   selected = key;
@@ -57,7 +58,7 @@ async function selectFilm(forceSeek = false) {
     if (selected === key && !taken) video.style.maskImage = `url("${matte.src}")`;
   };
   matte.src = new URL("./media/preview/title-" + key + ".png", import.meta.url).href;
-  const url = new URL("./media/preview/title-" + key + ".mp4", import.meta.url);
+  const url = new URL("./media/preview/title-" + key + ".mp4?v=linear-1", import.meta.url);
   seekPending = resumeAt > 0;
   if (seekPending) {
     // A blob supports seeking even on development servers without byte ranges.
@@ -96,8 +97,32 @@ export function takeOpeningTime() {
   taken = true;
   listeners.abort();
   if (video) video.pause();
-  releaseSeekSource();
   return time;
+}
+
+let revealing = false;
+export function revealLiveStage() {
+  const plate = document.getElementById("opening-scene");
+  if (!plate || revealing) return;
+  revealing = true;
+  function finish() {
+    document.removeEventListener("stagethemechange", finish);
+    plate.remove();
+    releaseSeekSource();
+  }
+  if (motion.matches || !showOpening || document.hidden || themeChangedDuringOpening ||
+      document.documentElement.dataset.stageTheme !== (deviceTheme.matches ? "dark" : "light")) {
+    finish();
+    return;
+  }
+  document.addEventListener("stagethemechange", finish, {once: true});
+  // Give the newly visible canvas a paint under the final film frame before
+  // blending the photographed stage into the moving scene.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!plate.isConnected) return;
+    const fade = plate.animate([{opacity: 1}, {opacity: 0}], {duration: 180, fill: "forwards"});
+    fade.finished.then(finish, finish);
+  }));
 }
 
 if (!showOpening || !video.canPlayType("video/mp4")) {
@@ -123,7 +148,11 @@ if (!showOpening || !video.canPlayType("video/mp4")) {
   video.addEventListener("error", () => resolveDone(), options);
   video.addEventListener("waiting", () => { if (readyScene) resolveDone(); }, options);
   window.addEventListener("resize", selectFilm, options);
-  deviceTheme.addEventListener("change", selectFilm, options);
+  deviceTheme.addEventListener("change", () => {
+    themeChangedDuringOpening = true;
+    selectFilm();
+    resolveDone();
+  }, options);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) video.pause(); else play();
   }, options);
